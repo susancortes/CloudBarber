@@ -5,3 +5,12 @@
   --color-barberBlue: #272F4A;
   --color-barberLight: #D9D9D9;
 }
+
+:root {
+  color-scheme: dark;
+}
+
+::selection {
+  background: #272F4A;
+  color: #D9D9D9;
+}

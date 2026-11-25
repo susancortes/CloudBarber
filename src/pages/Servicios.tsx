@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ModalConfirmacion } from '../components/common/ModalConfirmacion';
+import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import { ModalServicio } from '../components/servicios/ModalServicio';
 import type { Servicio } from '../types';
 
@@ -176,34 +177,41 @@ export const Servicios: React.FC = () => {
   });
 
   if (cargando) {
-    return <div className="py-20 text-center text-gray-400">Conectando con la base de datos de CloudBarber...</div>;
+    return (
+      <div className="flex min-h-64 items-center justify-center gap-3 text-sm text-[#D9D9D9]/65">
+        <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#272F4A] border-t-[#D9D9D9]" />
+        Conectando con la base de datos de CloudBarber...
+      </div>
+    );
   }
 
   return (
-    <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Catálogo de Servicios</h1>
-          <p className="text-sm text-gray-400">Administra los cortes y precios de tu barbería.</p>
-        </div>
-        <button
-          onClick={() => {
-            setServicioAEditar(null);
-            setModalAbierto(true);
-          }}
-          className="flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-900 transition-colors hover:bg-gray-200"
-        >
-          + Añadir Servicio
-        </button>
-      </div>
+    <div className="space-y-6">
+      <CabeceraPagina
+        etiqueta="CATÁLOGO"
+        titulo="Servicios"
+        descripcion="Administra los cortes, tratamientos y precios de tu barbería."
+        accion={
+          <button
+            onClick={() => {
+              setServicioAEditar(null);
+              setModalAbierto(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#D9D9D9] px-4 py-3 text-sm font-bold text-[#161B2C] shadow-lg shadow-black/20 transition hover:bg-[#D9D9D9]/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9D9D9]"
+          >
+            <span aria-hidden="true" className="text-lg leading-none">+</span>
+            Añadir servicio
+          </button>
+        }
+      />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 rounded-xl border border-gray-800 bg-[#161B2C] p-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#272F4A] bg-[#161B2C]/80 p-4 shadow-lg md:grid-cols-3 md:p-5">
         <div>
-          <label className="mb-1 block text-xs text-gray-400">Filtrar por categoría</label>
+          <label className="mb-1 block text-xs text-[#D9D9D9]/65">Filtrar por categoría</label>
           <select
             value={filtroCategoria}
             onChange={(event) => setFiltroCategoria(event.target.value)}
-            className="w-full rounded-lg border border-gray-700 bg-[#1e2538] p-2.5 text-sm text-gray-200 focus:outline-none"
+            className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-sm text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
           >
             <option value="todas">Todas las categorías</option>
             <option value="Cabello">Cabello</option>
@@ -212,11 +220,11 @@ export const Servicios: React.FC = () => {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs text-gray-400">Filtrar por oferta</label>
+          <label className="mb-1 block text-xs text-[#D9D9D9]/65">Filtrar por oferta</label>
           <select
             value={filtroOferta}
             onChange={(event) => setFiltroOferta(event.target.value)}
-            className="w-full rounded-lg border border-gray-700 bg-[#1e2538] p-2.5 text-sm text-gray-200 focus:outline-none"
+            className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-sm text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
           >
             <option value="todas">Con y sin oferta</option>
             <option value="ofertas">Solo servicios en oferta</option>
@@ -224,7 +232,7 @@ export const Servicios: React.FC = () => {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs text-gray-400">Ordenar por precio</label>
+          <label className="mb-1 block text-xs text-[#D9D9D9]/65">Ordenar por precio</label>
           <select
             value={ordenPrecio}
             onChange={(event) => {
@@ -233,7 +241,7 @@ export const Servicios: React.FC = () => {
                 setOrdenPrecio(value);
               }
             }}
-            className="w-full rounded-lg border border-gray-700 bg-[#1e2538] p-2.5 text-sm text-gray-200 focus:outline-none"
+            className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-sm text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
           >
             <option value="ninguno">Orden por defecto</option>
             <option value="menor-mayor">Precio: menor a mayor</option>
@@ -242,11 +250,11 @@ export const Servicios: React.FC = () => {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-gray-800 bg-[#161B2C] shadow-md">
+      <div className="overflow-hidden rounded-2xl border border-[#272F4A] bg-[#161B2C]/85 shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-gray-800 bg-[#131726]/50 text-xs uppercase tracking-wider text-gray-400">
+              <tr className="border-b border-[#272F4A] bg-[#272F4A]/25 text-xs uppercase tracking-wider text-[#D9D9D9]/55">
                 <th className="px-6 py-3 font-medium">Servicio</th>
                 <th className="px-6 py-3 font-medium">Categoría</th>
                 <th className="px-6 py-3 font-medium">Descripción</th>
@@ -256,43 +264,43 @@ export const Servicios: React.FC = () => {
                 <th className="w-[270px] whitespace-nowrap px-6 py-3 text-right font-medium">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-800/50 text-sm">
+            <tbody className="divide-y divide-[#272F4A]/60 text-sm">
               {serviciosProcesados.map((servicio) => {
                 const activo = servicio.estado === 'Activo';
                 return (
-                  <tr key={servicio.id} className={`transition-colors hover:bg-[#1e2538]/50 ${!activo ? 'opacity-60' : ''}`}>
+                  <tr key={servicio.id} className={`transition-colors hover:bg-[#272F4A]/20 ${!activo ? 'opacity-60' : ''}`}>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-700 bg-gray-800 text-sm text-gray-400">
+                        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#272F4A] bg-[#272F4A]/50 text-sm text-[#D9D9D9]/60">
                           {servicio.foto ? (
                             <img src={servicio.foto} alt={servicio.nombreServicio} className="h-full w-full object-cover" />
                           ) : (
                             '✂️'
                           )}
                         </div>
-                        <span className="font-semibold text-white">{servicio.nombreServicio}</span>
+                        <span className="font-semibold text-[#D9D9D9]">{servicio.nombreServicio}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="rounded border border-gray-700 bg-gray-800 px-2.5 py-1 text-xs text-gray-300">
+                      <span className="rounded border border-[#272F4A] bg-[#272F4A]/40 px-2.5 py-1 text-xs text-[#D9D9D9]/75">
                         {servicio.categoria || 'Cabello'}
                       </span>
                     </td>
-                    <td className="max-w-xs truncate px-6 py-4 text-gray-300">{servicio.descripcion}</td>
-                    <td className="px-6 py-4 text-gray-300">{servicio.duracion}</td>
+                    <td className="max-w-xs truncate px-6 py-4 text-[#D9D9D9]/70">{servicio.descripcion}</td>
+                    <td className="px-6 py-4 text-[#D9D9D9]/70">{servicio.duracion}</td>
                     <td className="px-6 py-4">
                       {servicio.tieneOferta && servicio.precioOfertado != null ? (
                         <div className="flex flex-col">
-                          <span className="text-xs text-gray-400 line-through">${servicio.precio}.00 MXN</span>
+                          <span className="text-xs text-[#D9D9D9]/45 line-through">${servicio.precio}.00 MXN</span>
                           <span className="text-base font-bold text-emerald-400">${servicio.precioOfertado}.00 MXN</span>
                           <span className="mt-0.5 text-[10px] font-medium text-amber-400">¡Oferta Activa!</span>
                         </div>
                       ) : (
-                        <span className="font-bold text-white">${servicio.precio}.00 MXN</span>
+                        <span className="font-bold text-[#D9D9D9]">${servicio.precio}.00 MXN</span>
                       )}
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${activo ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400' : 'border-gray-500/20 bg-gray-500/10 text-gray-400'}`}>
+                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${activo ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400' : 'border-[#D9D9D9]/15 bg-[#D9D9D9]/[0.04] text-[#D9D9D9]/50'}`}>
                         {servicio.estado}
                       </span>
                     </td>
@@ -303,13 +311,13 @@ export const Servicios: React.FC = () => {
                             setServicioAEditar(servicio);
                             setModalAbierto(true);
                           }}
-                          className="whitespace-nowrap rounded border border-gray-700 bg-[#1e2538] px-2 py-1.5 text-[11px] leading-4 text-gray-300 hover:bg-gray-700"
+                          className="whitespace-nowrap rounded-lg border border-[#272F4A] bg-[#272F4A]/35 px-2.5 py-1.5 text-[11px] leading-4 text-[#D9D9D9]/80 transition-colors hover:bg-[#272F4A]/75"
                         >
                           ✏️ Editar
                         </button>
                         <button
                           onClick={() => handleCambiarEstado(servicio.id)}
-                          className="whitespace-nowrap rounded border border-gray-700 bg-[#1e2538] px-2 py-1.5 text-[11px] leading-4 text-gray-300 hover:bg-gray-700"
+                          className="whitespace-nowrap rounded-lg border border-[#272F4A] bg-[#272F4A]/35 px-2.5 py-1.5 text-[11px] leading-4 text-[#D9D9D9]/80 transition-colors hover:bg-[#272F4A]/75"
                         >
                           {activo ? 'Desactivar' : 'Activar'}
                         </button>

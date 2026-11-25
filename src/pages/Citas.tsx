@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { TablaAgenda } from '../components/citas/TablaAgenda';
 import { ModalDetalleCita } from '../components/citas/DetalleCita';
+import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import type { Cita } from '../types';
 
 interface PropsCitas {
@@ -39,28 +40,29 @@ export const Citas: React.FC<PropsCitas> = ({ citas, onActualizarCita }) => {
   });
 
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">Gestión de Citas</h1>
-        <p className="text-sm text-gray-400">Consulta y administra las reservas de la barbería.</p>
-      </div>
+    <div className="space-y-6">
+      <CabeceraPagina
+        etiqueta="AGENDA"
+        titulo="Gestión de Citas"
+        descripcion="Consulta y administra las reservas de la barbería."
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#272F4A] bg-[#161B2C]/80 p-4 shadow-lg md:grid-cols-3 md:p-5">
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Fecha</label>
+          <label className="mb-1 block text-xs text-[#D9D9D9]/65">Fecha</label>
           <input
             type="date"
             value={filtroFecha}
             onChange={(e) => setFiltroFecha(e.target.value)}
-            className="w-full bg-[#161B2C] border border-gray-800 text-gray-200 text-sm rounded-lg p-2.5 focus:outline-none"
+            className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-sm text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
           />
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Barbero</label>
+          <label className="mb-1 block text-xs text-[#D9D9D9]/65">Barbero</label>
           <select
             value={filtroBarbero}
             onChange={(e) => setFiltroBarbero(e.target.value)}
-            className="w-full bg-[#161B2C] border border-gray-800 text-gray-200 text-sm rounded-lg p-2.5 focus:outline-none"
+            className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-sm text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
           >
             <option value="todos">Todos los barberos</option>
             <option value="Carlos Ruiz">Carlos Ruiz</option>
@@ -69,11 +71,11 @@ export const Citas: React.FC<PropsCitas> = ({ citas, onActualizarCita }) => {
           </select>
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Estado</label>
+          <label className="mb-1 block text-xs text-[#D9D9D9]/65">Estado</label>
           <select
             value={filtroEstado}
             onChange={(e) => setFiltroEstado(e.target.value)}
-            className="w-full bg-[#161B2C] border border-gray-800 text-gray-200 text-sm rounded-lg p-2.5 focus:outline-none"
+            className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-sm text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
           >
             <option value="todos">Todos los estados</option>
             <option value="Confirmada">Confirmada</option>

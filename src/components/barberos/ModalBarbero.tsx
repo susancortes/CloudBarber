@@ -45,33 +45,33 @@ export const ModalBarbero: React.FC<PropsModalBarbero> = ({
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-[#161B2C] border border-gray-800 rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
-        <div className="px-6 py-4 border-b border-gray-800 flex justify-between items-center">
-          <h3 className="text-lg font-bold text-white">
+      <div className="w-full max-w-md overflow-hidden rounded-xl border border-[#272F4A] bg-[#161B2C] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#272F4A] bg-[linear-gradient(115deg,#272F4A_0%,#161B2C_100%)] px-6 py-4">
+          <h3 className="text-lg font-bold text-[#D9D9D9]">
             {barberoAEditar ? 'Editar Barbero' : 'Añadir Nuevo Barbero'}
           </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-white text-xl">✕</button>
+          <button onClick={onClose} className="text-xl text-[#D9D9D9]/60 hover:text-[#D9D9D9]">✕</button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-sm">
+        <form onSubmit={handleSubmit} className="space-y-4 p-6 text-sm">
           <div>
-            <label className="block text-xs text-gray-400 mb-1">Nombre completo</label>
+            <label className="mb-1 block text-xs text-[#D9D9D9]/70">Nombre completo</label>
             <input
               type="text"
               required
               placeholder="Ej. Carlos Ruiz"
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
-              className="w-full bg-[#1e2538] border border-gray-700 text-gray-200 rounded-lg p-2.5 focus:outline-none focus:border-gray-500"
+              className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-gray-400 mb-1">Rol / Puesto</label>
+            <label className="mb-1 block text-xs text-[#D9D9D9]/70">Rol / Puesto</label>
             <select
               value={rol}
               onChange={(e) => setRol(e.target.value)}
-              className="w-full bg-[#1e2538] border border-gray-700 text-gray-200 rounded-lg p-2.5 focus:outline-none focus:border-gray-500"
+              className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
             >
               <option value="Barbero">Barbero</option>
               <option value="Barbero sénior">Barbero sénior</option>
@@ -79,13 +79,13 @@ export const ModalBarbero: React.FC<PropsModalBarbero> = ({
           </div>
 
           <div>
-            <label className="block text-xs text-gray-400 mb-1">URL de foto de perfil (Opcional)</label>
+            <label className="mb-1 block text-xs text-[#D9D9D9]/70">URL de foto de perfil (Opcional)</label>
             <input
               type="text"
               placeholder="https://..."
               value={fotoPerfil}
               onChange={(e) => setFotoPerfil(e.target.value)}
-              className="w-full bg-[#1e2538] border border-gray-700 text-gray-200 rounded-lg p-2.5 focus:outline-none focus:border-gray-500"
+              className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
             />
           </div>
 
@@ -95,18 +95,18 @@ export const ModalBarbero: React.FC<PropsModalBarbero> = ({
             </p>
           )}
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-800">
+          <div className="flex justify-end gap-3 border-t border-[#272F4A] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-gray-700 text-gray-300 hover:bg-gray-800 font-medium"
+              className="rounded-lg border border-[#272F4A] px-4 py-2 font-medium text-[#D9D9D9]/80 hover:bg-[#272F4A]/60"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={guardando}
-              className="px-4 py-2 rounded-lg bg-white text-gray-900 hover:bg-gray-200 font-semibold"
+              className="rounded-lg bg-[#D9D9D9] px-4 py-2 font-semibold text-[#161B2C] hover:bg-[#D9D9D9]/85"
             >
               {guardando ? 'Guardando…' : 'Guardar'}
             </button>

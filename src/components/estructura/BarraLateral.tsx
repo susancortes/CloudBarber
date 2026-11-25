@@ -22,27 +22,27 @@ export const BarraLateral: React.FC<PropsBarraLateral> = ({ paginaActual, setPag
 
   return (
     <>
-      <div className="relative z-50 border-b border-gray-800 bg-[#161B2C] text-gray-300 lg:hidden">
+      <div className="relative z-50 border-b border-[#272F4A] bg-[#161B2C]/95 text-[#D9D9D9] lg:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded border border-gray-600 font-bold text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D9D9D9]/30 bg-[#272F4A]/50 font-bold text-[#D9D9D9]">
               ✂
             </div>
-            <span className="font-semibold tracking-wide text-white">BARBERÍA Admin</span>
+            <span className="font-semibold tracking-wide text-[#D9D9D9]">BARBERÍA Admin</span>
           </div>
           <button
             type="button"
             aria-label={menuMovilAbierto ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={menuMovilAbierto}
             onClick={() => setMenuMovilAbierto((abierto) => !abierto)}
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-700 text-xl text-gray-200 hover:bg-gray-800"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#272F4A] text-xl text-[#D9D9D9] transition-colors hover:bg-[#272F4A]/60"
           >
             {menuMovilAbierto ? '✕' : '☰'}
           </button>
         </div>
 
         {menuMovilAbierto && (
-          <nav className="space-y-1 border-t border-gray-800 px-3 py-3">
+          <nav className="space-y-1 border-t border-[#272F4A] px-3 py-3">
             {menu.map((item) => {
               const activo = paginaActual === item.id;
               return (
@@ -52,7 +52,7 @@ export const BarraLateral: React.FC<PropsBarraLateral> = ({ paginaActual, setPag
                   aria-current={activo ? 'page' : undefined}
                   onClick={() => seleccionarPagina(item.id)}
                   className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors ${
-                    activo ? 'bg-[#272F4A] text-white' : 'hover:bg-gray-800/50 hover:text-white'
+                    activo ? 'bg-[#272F4A] text-[#D9D9D9] shadow-inner shadow-black/10' : 'text-[#D9D9D9]/65 hover:bg-[#272F4A]/40 hover:text-[#D9D9D9]'
                   }`}
                 >
                   <span>{item.icon}</span>
@@ -64,13 +64,13 @@ export const BarraLateral: React.FC<PropsBarraLateral> = ({ paginaActual, setPag
         )}
       </div>
 
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-gray-800 bg-[#161B2C] p-4 text-gray-300 lg:flex lg:min-h-screen">
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-[#272F4A] bg-[#161B2C]/95 p-4 text-[#D9D9D9] lg:flex lg:min-h-screen">
         <div>
-          <div className="mb-6 flex items-center gap-3 border-b border-gray-800 px-3 py-4">
-            <div className="flex h-8 w-8 items-center justify-center rounded border border-gray-600 font-bold text-white">
+          <div className="mb-6 flex items-center gap-3 border-b border-[#272F4A] px-3 py-4">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D9D9D9]/30 bg-[#272F4A]/50 font-bold text-[#D9D9D9]">
               ✂
             </div>
-            <span className="font-semibold tracking-wide text-white">BARBERÍA Admin</span>
+            <span className="font-semibold tracking-wide text-[#D9D9D9]">BARBERÍA Admin</span>
           </div>
 
           <nav className="space-y-1">
@@ -83,7 +83,7 @@ export const BarraLateral: React.FC<PropsBarraLateral> = ({ paginaActual, setPag
                   aria-current={activo ? 'page' : undefined}
                   onClick={() => seleccionarPagina(item.id)}
                   className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors ${
-                    activo ? 'bg-[#272F4A] text-white' : 'hover:bg-gray-800/50 hover:text-white'
+                    activo ? 'bg-[#272F4A] text-[#D9D9D9] shadow-inner shadow-black/10' : 'text-[#D9D9D9]/65 hover:bg-[#272F4A]/40 hover:text-[#D9D9D9]'
                   }`}
                 >
                   <span>{item.icon}</span>
@@ -94,8 +94,8 @@ export const BarraLateral: React.FC<PropsBarraLateral> = ({ paginaActual, setPag
           </nav>
         </div>
 
-        <div className="border-t border-gray-800 px-3 pt-4 text-xs text-gray-500">
-          <p className="font-semibold text-gray-400">ESPACIO DE ADMINISTRACIÓN</p>
+        <div className="border-t border-[#272F4A] px-3 pt-4 text-xs text-[#D9D9D9]/45">
+          <p className="font-semibold text-[#D9D9D9]/70">ESPACIO DE ADMINISTRACIÓN</p>
           <p>Sucursal Centro</p>
         </div>
       </aside>

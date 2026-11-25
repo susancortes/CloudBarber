@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { TarjetaBarbero } from '../components/barberos/TarjetaBarbero';
+import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import { ModalBarbero } from '../components/barberos/ModalBarbero';
 import type { Barbero, PublicacionCorte } from '../types';
 
@@ -118,26 +119,41 @@ export const Barberos: React.FC = () => {
   const inactivosCount = barberos.filter((b) => b.estado === 'Inactivo').length;
 
   return (
-    <div>
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Equipo de Barberos</h1>
-          <p className="text-sm text-gray-400">Administra los perfiles y la disponibilidad de tu equipo.</p>
+    <div className="space-y-6">
+      <CabeceraPagina
+        etiqueta="GESTIÓN DEL EQUIPO"
+        titulo="Equipo de Barberos"
+        descripcion="Administra los perfiles, la disponibilidad y el portafolio de tu equipo."
+        accion={
+          <button
+            onClick={handleAbrirCrear}
+            className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-[#D9D9D9] px-4 py-3 text-sm font-bold text-[#161B2C] shadow-lg shadow-black/20 transition hover:bg-[#D9D9D9]/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9D9D9] sm:self-auto"
+          >
+            <span aria-hidden="true" className="text-lg leading-none">+</span>
+            Añadir barbero
+          </button>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="flex items-center justify-between rounded-xl border border-[#272F4A]/80 bg-[#161B2C]/70 px-4 py-3">
+          <span className="text-xs font-medium uppercase tracking-wider text-[#D9D9D9]/60">Equipo</span>
+          <span className="text-2xl font-bold text-[#D9D9D9]">{barberos.length}</span>
         </div>
-        <button
-          onClick={handleAbrirCrear}
-          className="bg-white text-gray-900 hover:bg-gray-200 px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2"
-        >
-          + Añadir Barbero
-        </button>
+        <div className="flex items-center justify-between rounded-xl border border-[#272F4A]/80 bg-[#272F4A]/35 px-4 py-3">
+          <span className="text-xs font-medium uppercase tracking-wider text-[#D9D9D9]/70">Activos</span>
+          <span className="flex items-center gap-2 text-2xl font-bold text-emerald-400">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400" />
+            {activosCount}
+          </span>
+        </div>
+        <div className="flex items-center justify-between rounded-xl border border-[#272F4A]/80 bg-[#161B2C]/70 px-4 py-3">
+          <span className="text-xs font-medium uppercase tracking-wider text-[#D9D9D9]/60">Inactivos</span>
+          <span className="text-2xl font-bold text-[#D9D9D9]/70">{inactivosCount}</span>
+        </div>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
-        <span>{barberos.length} barberos en el equipo</span>
-        <span>{activosCount} activos · {inactivosCount} inactivos</span>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 gap-5">
         {barberosOrdenados.map((barbero) => (
           <TarjetaBarbero
             key={barbero.id}

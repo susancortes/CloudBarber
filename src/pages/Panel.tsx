@@ -1,5 +1,6 @@
 import React from 'react';
 import { TarjetaMetrica } from '../components/panel/TarjetaMetrica';
+import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import type { Cita } from '../types';
 
 interface PropsPanel {
@@ -24,19 +25,20 @@ export const Panel: React.FC<PropsPanel> = ({ citas, irACitas }) => {
     .reduce((acc, curr) => acc + curr.precioTotal, 0);
 
   return (
-    <div>
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Panel de Control</h1>
-          <p className="text-sm text-gray-400">Resumen de la actividad de tu barbería.</p>
-        </div>
-        <span className="w-fit rounded-lg border border-gray-800 bg-[#161B2C] px-3 py-1.5 text-xs text-gray-400">
-          Sábado, 17 de octubre de 2026
-        </span>
-      </div>
+    <div className="space-y-6">
+      <CabeceraPagina
+        etiqueta="VISTA GENERAL"
+        titulo="Panel de Control"
+        descripcion="Resumen de la actividad de tu barbería."
+        accion={
+          <span className="w-fit rounded-lg border border-[#D9D9D9]/15 bg-[#161B2C]/50 px-3 py-2 text-xs text-[#D9D9D9]/70">
+            Sábado, 17 de octubre de 2026
+          </span>
+        }
+      />
 
       {/* Tarjetas de Métricas actualizadas */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <TarjetaMetrica
           titulo="Citas hoy"
           valor={citasHoy.length}
@@ -58,15 +60,15 @@ export const Panel: React.FC<PropsPanel> = ({ citas, irACitas }) => {
       </div>
 
       {/* Sección Agenda del Día (Sin checkboxes molestos) */}
-      <div className="bg-[#161B2C] border border-gray-800 rounded-xl overflow-hidden shadow-md">
-        <div className="flex flex-col gap-3 border-b border-gray-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="overflow-hidden rounded-2xl border border-[#272F4A] bg-[#161B2C]/80 shadow-xl">
+        <div className="flex flex-col gap-3 border-b border-[#272F4A] bg-[#272F4A]/25 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
-            <h2 className="text-lg font-semibold text-white">Agenda del día</h2>
-            <p className="text-xs text-gray-400">Próximas citas - {citasHoy.length} reservas programadas</p>
+            <h2 className="text-lg font-semibold text-[#D9D9D9]">Agenda del día</h2>
+            <p className="text-xs text-[#D9D9D9]/60">Próximas citas - {citasHoy.length} reservas programadas</p>
           </div>
           <button
             onClick={irACitas}
-            className="px-3.5 py-2 bg-[#1e2538] hover:bg-gray-700 text-xs font-semibold text-white rounded-lg border border-gray-700 transition-colors shadow-sm"
+            className="rounded-lg border border-[#272F4A] bg-[#272F4A]/60 px-3.5 py-2 text-xs font-semibold text-[#D9D9D9] shadow-sm transition-colors hover:bg-[#272F4A]"
           >
             Ver todas las citas →
           </button>
@@ -75,35 +77,35 @@ export const Panel: React.FC<PropsPanel> = ({ citas, irACitas }) => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-gray-800 text-xs text-gray-400 uppercase tracking-wider bg-[#131726]/50">
+              <tr className="border-b border-[#272F4A] bg-[#161B2C]/70 text-xs uppercase tracking-wider text-[#D9D9D9]/55">
                 <th className="px-6 py-3 font-medium">Hora</th>
                 <th className="px-6 py-3 font-medium">Cliente / Servicio</th>
                 <th className="px-6 py-3 font-medium">Barbero Asignado</th>
                 <th className="px-6 py-3 font-medium">Estado</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-800/50 text-sm">
+            <tbody className="divide-y divide-[#272F4A]/60 text-sm">
               {citasHoy.map((cita) => (
-                <tr key={cita.id} className="hover:bg-[#1e2538]/50 transition-colors">
-                  <td className="px-6 py-4 font-semibold text-gray-200">{cita.hora}</td>
+                <tr key={cita.id} className="transition-colors hover:bg-[#272F4A]/20">
+                  <td className="px-6 py-4 font-semibold text-[#D9D9D9]">{cita.hora}</td>
                   <td className="px-6 py-4">
-                    <p className="font-medium text-white">{cita.cliente}</p>
-                    <p className="text-xs text-gray-400">{cita.servicioOpaquete}</p>
+                    <p className="font-medium text-[#D9D9D9]">{cita.cliente}</p>
+                    <p className="text-xs text-[#D9D9D9]/55">{cita.servicioOpaquete}</p>
                   </td>
                   {/* Columna de Barbero limpia sin checkboxes */}
-                  <td className="px-6 py-4 text-gray-300 font-medium">
+                  <td className="px-6 py-4 font-medium text-[#D9D9D9]/75">
                     {cita.barberoAsignado}
                   </td>
                   <td className="px-6 py-4">
                     <span
                       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
                         cita.estado === 'Confirmada'
-                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                          ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
                           : cita.estado === 'Realizada'
-                          ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                          ? 'border-blue-500/20 bg-blue-500/10 text-blue-400'
                           : cita.estado === 'Cancelada'
-                          ? 'bg-red-500/10 text-red-400 border-red-500/20'
-                          : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                          ? 'border-red-500/20 bg-red-500/10 text-red-400'
+                          : 'border-amber-500/20 bg-amber-500/10 text-amber-400'
                       }`}
                     >
                       <span

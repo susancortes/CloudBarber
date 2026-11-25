@@ -69,34 +69,34 @@ const FormularioModalServicio: React.FC<PropsFormularioModalServicio> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-[#161B2C] border border-gray-800 rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
-        <div className="px-6 py-4 border-b border-gray-800 flex justify-between items-center">
-          <h3 className="text-lg font-bold text-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#272F4A] bg-[#161B2C] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#272F4A] bg-[linear-gradient(115deg,#272F4A_0%,#161B2C_100%)] px-6 py-4">
+          <h3 className="text-lg font-bold text-[#D9D9D9]">
             {servicioAEditar ? 'Editar Servicio' : 'Añadir Nuevo Servicio'}
           </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-white text-xl">✕</button>
+          <button onClick={onClose} className="text-xl text-[#D9D9D9]/60 hover:text-[#D9D9D9]">✕</button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-sm">
+        <form onSubmit={handleSubmit} className="space-y-4 p-6 text-sm">
           <div>
-            <label className="block text-xs text-gray-400 mb-1">Nombre del servicio</label>
+            <label className="mb-1 block text-xs text-[#D9D9D9]/65">Nombre del servicio</label>
             <input
               type="text"
               required
               placeholder="Ej. Corte clásico"
               value={nombreServicio}
               onChange={(e) => setNombreServicio(e.target.value)}
-              className="w-full bg-[#1e2538] border border-gray-700 text-gray-200 rounded-lg p-2.5 focus:outline-none"
+              className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-gray-400 mb-1">Categoría</label>
+            <label className="mb-1 block text-xs text-[#D9D9D9]/65">Categoría</label>
             <select
               value={categoria}
               onChange={(e) => setCategoria(e.target.value as 'Cabello' | 'Barba' | 'Facial')}
-              className="w-full bg-[#1e2538] border border-gray-700 text-gray-200 rounded-lg p-2.5 focus:outline-none"
+              className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
             >
               <option value="Cabello">Cabello</option>
               <option value="Barba">Barba</option>
@@ -105,29 +105,29 @@ const FormularioModalServicio: React.FC<PropsFormularioModalServicio> = ({
           </div>
 
           <div>
-            <label className="block text-xs text-gray-400 mb-1">Descripción</label>
+            <label className="mb-1 block text-xs text-[#D9D9D9]/65">Descripción</label>
             <textarea
               placeholder="Breve descripción del servicio..."
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               rows={2}
-              className="w-full bg-[#1e2538] border border-gray-700 text-gray-200 rounded-lg p-2.5 focus:outline-none"
+              className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Duración</label>
+              <label className="mb-1 block text-xs text-[#D9D9D9]/65">Duración</label>
               <input
                 type="text"
                 placeholder="Ej. 30 min"
                 value={duracion}
                 onChange={(e) => setDuracion(e.target.value)}
-                className="w-full bg-[#1e2538] border border-gray-700 text-gray-200 rounded-lg p-2.5 focus:outline-none"
+                className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Precio ($ MXN)</label>
+              <label className="mb-1 block text-xs text-[#D9D9D9]/65">Precio ($ MXN)</label>
               <input
                 type="number"
                 required
@@ -135,36 +135,36 @@ const FormularioModalServicio: React.FC<PropsFormularioModalServicio> = ({
                 step="0.01"
                 value={precio}
                 onChange={(e) => setPrecio(Number(e.target.value))}
-                className="w-full bg-[#1e2538] border border-gray-700 text-gray-200 rounded-lg p-2.5 focus:outline-none"
+                className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs text-gray-400 mb-1">URL de foto referencial (Opcional)</label>
+            <label className="mb-1 block text-xs text-[#D9D9D9]/65">URL de foto referencial (Opcional)</label>
             <input
               type="text"
               placeholder="https://..."
               value={foto}
               onChange={(e) => setFoto(e.target.value)}
-              className="w-full bg-[#1e2538] border border-gray-700 text-gray-200 rounded-lg p-2.5 focus:outline-none"
+              className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
             />
           </div>
 
-          <div className="space-y-3 rounded-lg border border-gray-800 bg-[#131726] p-3">
+          <div className="space-y-3 rounded-xl border border-[#272F4A] bg-[#272F4A]/20 p-3">
             <label className="flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
                 checked={tieneOferta}
                 onChange={(e) => setTieneOferta(e.target.checked)}
-                className="rounded border-gray-700 bg-gray-800 text-indigo-600 focus:ring-0"
+                className="rounded border-[#272F4A] bg-[#272F4A] accent-[#D9D9D9] focus:ring-0"
               />
-              <span className="text-xs font-semibold text-white">¿Activar oferta para este servicio?</span>
+              <span className="text-xs font-semibold text-[#D9D9D9]">¿Activar oferta para este servicio?</span>
             </label>
 
             {tieneOferta && (
               <div>
-                <label className="mb-1 block text-xs text-gray-400">Precio con oferta ($ MXN)</label>
+                <label className="mb-1 block text-xs text-[#D9D9D9]/65">Precio con oferta ($ MXN)</label>
                 <input
                   type="number"
                   min="0"
@@ -173,7 +173,7 @@ const FormularioModalServicio: React.FC<PropsFormularioModalServicio> = ({
                   required
                   value={precioOfertado}
                   onChange={(e) => setPrecioOfertado(Number(e.target.value))}
-                  className="w-full rounded-lg border border-gray-700 bg-[#1e2538] p-2.5 text-gray-200 focus:outline-none"
+                  className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
                 />
               </div>
             )}
@@ -185,18 +185,18 @@ const FormularioModalServicio: React.FC<PropsFormularioModalServicio> = ({
             </p>
           )}
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-800">
+          <div className="flex justify-end gap-3 border-t border-[#272F4A] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-gray-700 text-gray-300 hover:bg-gray-800 font-medium"
+              className="rounded-lg border border-[#272F4A] px-4 py-2 font-medium text-[#D9D9D9]/80 hover:bg-[#272F4A]/50"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={guardando}
-              className="px-4 py-2 rounded-lg bg-white text-gray-900 hover:bg-gray-200 font-semibold"
+              className="rounded-lg bg-[#D9D9D9] px-4 py-2 font-bold text-[#161B2C] hover:bg-[#D9D9D9]/85"
             >
               {guardando ? 'Guardando…' : 'Guardar'}
             </button>

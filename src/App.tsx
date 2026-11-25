@@ -68,7 +68,7 @@ export function App() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0d101d] font-sans text-gray-100 lg:flex-row">
+    <div className="flex min-h-screen flex-col bg-[radial-gradient(ellipse_at_80%_0%,rgba(39,47,74,0.32),transparent_48%),#161B2C] font-sans text-[#D9D9D9] lg:flex-row">
       <BarraLateral paginaActual={paginaActual} setPaginaActual={setPaginaActual} />
 
       <div className="flex min-w-0 flex-1 flex-col">
