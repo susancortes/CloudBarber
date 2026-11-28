@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { ModalConfirmacion } from '../components/common/ModalConfirmacion';
 import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import { ModalPaquete } from '../components/servicios/ModalPaquete';
 import type { Paquete } from '../types';
@@ -70,9 +69,6 @@ export const Paquetes: React.FC = () => {
   const [ordenPrecio, setOrdenPrecio] = useState<'ninguno' | 'menor-mayor' | 'mayor-menor'>('ninguno');
   const [modalAbierto, setModalAbierto] = useState(false);
   const [paqueteAEditar, setPaqueteAEditar] = useState<Paquete | null>(null);
-  const [paqueteAEliminar, setPaqueteAEliminar] = useState<Paquete | null>(null);
-  const [eliminandoPaquete, setEliminandoPaquete] = useState(false);
-  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
   const [errorEstado, setErrorEstado] = useState('');
 
   useEffect(() => {
@@ -176,30 +172,6 @@ export const Paquetes: React.FC = () => {
       );
     } catch (error) {
       setErrorEstado(error instanceof Error ? error.message : 'No se pudo actualizar el estado del paquete.');
-    }
-  };
-
-  const handleEliminarPaquete = async () => {
-    if (!paqueteAEliminar) return;
-    setEliminandoPaquete(true);
-    setErrorEliminar(null);
-    try {
-      const response = await fetch(`http://localhost:4000/api/paquetes/${paqueteAEliminar.id}`, {
-        method: 'DELETE',
-        headers: obtenerHeadersAutenticados(false),
-      });
-      if (!response.ok) {
-        throw new Error(`No se pudo eliminar el paquete (${response.status}).`);
-      }
-
-      setPaquetes((prev) => prev.filter((paquete) => paquete.id !== paqueteAEliminar.id));
-      setPaqueteAEliminar(null);
-    } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido.';
-      console.error('Error al eliminar paquete:', error);
-      setErrorEliminar(mensaje);
-    } finally {
-      setEliminandoPaquete(false);
     }
   };
 
@@ -341,15 +313,6 @@ export const Paquetes: React.FC = () => {
                         >
                           {activo ? 'Desactivar' : 'Activar'}
                         </button>
-                        <button
-                          onClick={() => {
-                            setErrorEliminar(null);
-                            setPaqueteAEliminar(paquete);
-                          }}
-                          className="whitespace-nowrap rounded-lg border border-red-900 bg-red-950/40 px-2 py-1.5 text-[11px] font-medium leading-4 text-red-300 transition-colors hover:bg-red-900/60"
-                        >
-                          Eliminar
-                        </button>
                       </div>
                     </td>
                   </tr>
@@ -367,18 +330,6 @@ export const Paquetes: React.FC = () => {
           paqueteAEditar={paqueteAEditar}
         />
       )}
-      <ModalConfirmacion
-        isOpen={paqueteAEliminar !== null}
-        titulo="Eliminar paquete"
-        mensaje={`¿Deseas eliminar "${paqueteAEliminar?.nombrePaquete}"? Las citas asociadas quedarán sin este paquete. Esta acción no se puede deshacer.`}
-        error={errorEliminar}
-        confirmando={eliminandoPaquete}
-        onCancelar={() => {
-          setPaqueteAEliminar(null);
-          setErrorEliminar(null);
-        }}
-        onConfirmar={handleEliminarPaquete}
-      />
     </div>
   );
 };

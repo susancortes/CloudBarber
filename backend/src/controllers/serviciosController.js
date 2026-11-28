@@ -152,24 +152,10 @@ const actualizarEstadoServicio = async (req, res) => {
     }
 };
 
-const eliminarServicio = async (req, res) => {
-    try {
-        const [result] = await db.query('DELETE FROM servicios WHERE id = ?', [req.params.id]);
-        if (result.affectedRows === 0) {
-            return res.status(404).json({ error: 'Servicio no encontrado' });
-        }
-
-        res.json({ mensaje: 'Servicio eliminado correctamente' });
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-};
-
 module.exports = {
     obtenerServicios,
     obtenerServiciosAdmin,
     crearServicio,
     actualizarServicio,
     actualizarEstadoServicio,
-    eliminarServicio
 };

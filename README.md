@@ -7,8 +7,8 @@ CloudBarber es una aplicación web de administración para una barbería. Permit
 - **Panel:** resumen de la administración.
 - **Citas:** consulta las citas guardadas en MySQL, registra citas presenciales y consulta horarios disponibles por barbero.
 - **Barberos:** administración de barberos y publicaciones de cortes.
-- **Servicios:** creación, edición, activación, eliminación y ofertas de servicios.
-- **Paquetes:** creación, edición, activación, eliminación y ofertas de paquetes.
+- **Servicios:** creación, edición, activación/desactivación y ofertas de servicios.
+- **Paquetes:** creación, edición, activación/desactivación y ofertas de paquetes.
 
 Los servicios, paquetes y barberos se comunican con la API de Express y MySQL. Para que el panel web y la app móvil compartan la información, ambas deben consumir la misma instancia del backend, configurada para conectarse a la misma base MySQL. La base de datos de cada integrante puede ser local; clonar el repositorio no copia los registros existentes.
 

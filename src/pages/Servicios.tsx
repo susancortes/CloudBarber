@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { ModalConfirmacion } from '../components/common/ModalConfirmacion';
 import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import { ModalServicio } from '../components/servicios/ModalServicio';
 import type { Servicio } from '../types';
@@ -51,9 +50,6 @@ export const Servicios: React.FC = () => {
   const [ordenPrecio, setOrdenPrecio] = useState<'ninguno' | 'menor-mayor' | 'mayor-menor'>('ninguno');
   const [modalAbierto, setModalAbierto] = useState(false);
   const [servicioAEditar, setServicioAEditar] = useState<Servicio | null>(null);
-  const [servicioAEliminar, setServicioAEliminar] = useState<Servicio | null>(null);
-  const [eliminandoServicio, setEliminandoServicio] = useState(false);
-  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
   const [errorEstado, setErrorEstado] = useState('');
 
   useEffect(() => {
@@ -141,30 +137,6 @@ export const Servicios: React.FC = () => {
       setErrorEstado(
         error instanceof Error ? error.message : 'No se pudo actualizar el estado del servicio.'
       );
-    }
-  };
-
-  const handleEliminarServicio = async () => {
-    if (!servicioAEliminar) return;
-    setEliminandoServicio(true);
-    setErrorEliminar(null);
-    try {
-      const response = await fetch(`http://localhost:4000/api/servicios/${servicioAEliminar.id}`, {
-        method: 'DELETE',
-        headers: obtenerHeadersAutenticados(false),
-      });
-      if (!response.ok) {
-        throw new Error(`No se pudo eliminar el servicio (${response.status}).`);
-      }
-
-      setServicios((prev) => prev.filter((servicio) => servicio.id !== servicioAEliminar.id));
-      setServicioAEliminar(null);
-    } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido.';
-      console.error('Error al eliminar servicio:', error);
-      setErrorEliminar(mensaje);
-    } finally {
-      setEliminandoServicio(false);
     }
   };
 
@@ -335,15 +307,6 @@ export const Servicios: React.FC = () => {
                         >
                           {activo ? 'Desactivar' : 'Activar'}
                         </button>
-                        <button
-                          onClick={() => {
-                            setErrorEliminar(null);
-                            setServicioAEliminar(servicio);
-                          }}
-                          className="whitespace-nowrap rounded border border-red-900 bg-red-950/40 px-2 py-1.5 text-[11px] leading-4 text-red-300 hover:bg-red-900/60"
-                        >
-                          Eliminar
-                        </button>
                       </div>
                     </td>
                   </tr>
@@ -359,18 +322,6 @@ export const Servicios: React.FC = () => {
         onClose={() => setModalAbierto(false)}
         onGuardar={handleGuardarServicio}
         servicioAEditar={servicioAEditar}
-      />
-      <ModalConfirmacion
-        isOpen={servicioAEliminar !== null}
-        titulo="Eliminar servicio"
-        mensaje={`¿Deseas eliminar "${servicioAEliminar?.nombreServicio}"? Se quitará de los paquetes que lo incluyen y las citas asociadas quedarán sin este servicio. Esta acción no se puede deshacer.`}
-        error={errorEliminar}
-        confirmando={eliminandoServicio}
-        onCancelar={() => {
-          setServicioAEliminar(null);
-          setErrorEliminar(null);
-        }}
-        onConfirmar={handleEliminarServicio}
       />
     </div>
   );

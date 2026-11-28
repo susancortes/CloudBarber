@@ -5,8 +5,7 @@ const {
     obtenerServiciosAdmin,
     crearServicio,
     actualizarServicio,
-    actualizarEstadoServicio,
-    eliminarServicio
+    actualizarEstadoServicio
 } = require('../controllers/serviciosController');
 const { verificarToken } = require('../middlewares/authMiddleware');
 const { subirImagen } = require('../middlewares/subirImagen');
@@ -18,6 +17,5 @@ router.post('/imagenes', verificarToken, subirImagen);
 router.post('/', verificarToken, crearServicio);
 router.put('/:id', verificarToken, actualizarServicio);
 router.patch('/:id/estado', verificarToken, actualizarEstadoServicio);
-router.delete('/:id', verificarToken, eliminarServicio);
 
 module.exports = router;
