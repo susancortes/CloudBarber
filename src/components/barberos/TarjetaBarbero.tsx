@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import type { Barbero, PublicacionCorte } from '../../types';
+import { obtenerUrlImagen, subirImagenLocal } from '../../services/api';
+import { SelectorImagenLocal } from '../common/SelectorImagenLocal';
 
 interface TarjetaBarberoProps {
   barbero: Barbero;
@@ -19,6 +21,8 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
   const [descripcion, setDescripcion] = useState('');
   const [fotoAntes, setFotoAntes] = useState('');
   const [fotoDespues, setFotoDespues] = useState('');
+  const [archivoFotoAntes, setArchivoFotoAntes] = useState<File | null>(null);
+  const [archivoFotoDespues, setArchivoFotoDespues] = useState<File | null>(null);
   const [errorPublicacion, setErrorPublicacion] = useState<string | null>(null);
   const [guardandoPublicacion, setGuardandoPublicacion] = useState(false);
 
@@ -26,7 +30,7 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
 
   const handleSubmitCorte = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fotoDespues || !tituloCorte) return;
+    if ((!fotoDespues && !archivoFotoDespues) || !tituloCorte) return;
 
     setGuardandoPublicacion(true);
     setErrorPublicacion(null);
@@ -34,14 +38,16 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
       await onAgregarCorte(barbero.id, {
         tituloCorte,
         descripcion,
-        fotoAntes,
-        fotoDespues,
+        fotoAntes: archivoFotoAntes ? await subirImagenLocal(archivoFotoAntes) : fotoAntes,
+        fotoDespues: archivoFotoDespues ? await subirImagenLocal(archivoFotoDespues) : fotoDespues,
       });
 
       setTituloCorte('');
       setDescripcion('');
       setFotoAntes('');
       setFotoDespues('');
+      setArchivoFotoAntes(null);
+      setArchivoFotoDespues(null);
       setModalCorteAbierto(false);
     } catch (error) {
       setErrorPublicacion(
@@ -58,7 +64,7 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#D9D9D9]/30 bg-[#272F4A] text-3xl shadow-lg shadow-black/20">
             {barbero.fotoPerfil ? (
-              <img src={barbero.fotoPerfil} alt={barbero.nombre} className="h-full w-full object-cover" />
+              <img src={obtenerUrlImagen(barbero.fotoPerfil)} alt={barbero.nombre} className="h-full w-full object-cover" />
             ) : (
               '✂️'
             )}
@@ -128,12 +134,12 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
                   {pub.fotoAntes && (
                     <div className="relative group">
                       <span className="absolute top-1 left-1 z-10 rounded bg-[#161B2C]/90 px-1.5 py-0.5 text-[9px] font-medium text-[#D9D9D9]">Antes</span>
-                      <img src={pub.fotoAntes} alt="Antes del corte" className="h-44 w-full rounded-lg border border-[#272F4A] object-cover" />
+                      <img src={obtenerUrlImagen(pub.fotoAntes)} alt="Antes del corte" className="h-44 w-full rounded-lg border border-[#272F4A] object-cover" />
                     </div>
                   )}
                   <div className={`relative group ${!pub.fotoAntes ? 'col-span-2' : ''}`}>
                     <span className="absolute top-1 left-1 z-10 rounded bg-[#D9D9D9]/90 px-1.5 py-0.5 text-[9px] font-bold text-[#161B2C]">Después</span>
-                    <img src={pub.fotoDespues} alt="Después del corte" className="h-44 w-full rounded-lg border border-[#272F4A] object-cover" />
+                    <img src={obtenerUrlImagen(pub.fotoDespues)} alt="Después del corte" className="h-44 w-full rounded-lg border border-[#272F4A] object-cover" />
                   </div>
                 </div>
               </div>
@@ -175,24 +181,48 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs text-[#D9D9D9]/70">URL o Imagen del ANTES (Opcional)</label>
+                <SelectorImagenLocal
+                  label="Subir imagen del ANTES (Opcional)"
+                  archivo={archivoFotoAntes}
+                  onChange={(archivo) => {
+                    setArchivoFotoAntes(archivo);
+                    if (archivo) setFotoAntes('');
+                  }}
+                  disabled={guardandoPublicacion}
+                />
+                <label className="mt-3 mb-1 block text-xs text-[#D9D9D9]/70">O ingresa una URL</label>
                 <input
                   type="text"
-                  placeholder="https://... o ruta de imagen"
+                  placeholder="https://..."
                   value={fotoAntes}
-                  onChange={(e) => setFotoAntes(e.target.value)}
+                  onChange={(e) => {
+                    setFotoAntes(e.target.value);
+                    setArchivoFotoAntes(null);
+                  }}
                   className="w-full rounded-xl border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-xs text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs text-[#D9D9D9]/70">URL o Imagen del DESPUÉS *</label>
+                <SelectorImagenLocal
+                  label="Subir imagen del DESPUÉS *"
+                  archivo={archivoFotoDespues}
+                  onChange={(archivo) => {
+                    setArchivoFotoDespues(archivo);
+                    if (archivo) setFotoDespues('');
+                  }}
+                  disabled={guardandoPublicacion}
+                />
+                <label className="mt-3 mb-1 block text-xs text-[#D9D9D9]/70">O ingresa una URL *</label>
                 <input
                   type="text"
-                  required
-                  placeholder="https://... o ruta de imagen"
+                  placeholder="https://..."
                   value={fotoDespues}
-                  onChange={(e) => setFotoDespues(e.target.value)}
+                  required={!archivoFotoDespues}
+                  onChange={(e) => {
+                    setFotoDespues(e.target.value);
+                    setArchivoFotoDespues(null);
+                  }}
                   className="w-full rounded-xl border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-xs text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
                 />
               </div>

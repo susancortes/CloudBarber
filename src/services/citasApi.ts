@@ -42,6 +42,22 @@ const obtenerMensajeError = (respuesta: unknown, mensajePredeterminado: string) 
   return mensajePredeterminado;
 };
 
+export interface NuevaCita {
+  cliente: string;
+  contacto?: string;
+  fecha: string;
+  hora: string;
+  barberoId: string;
+  servicioId?: string;
+  paqueteId?: string;
+  metodoPago?: MetodoPago;
+}
+
+export interface DisponibilidadCitas {
+  duracionMinutos: number;
+  horarios: string[];
+}
+
 export const obtenerCitas = async (): Promise<Cita[]> => {
   const response = await fetch(API_CITAS, {
     headers: obtenerHeadersAutenticados(false),
@@ -53,6 +69,64 @@ export const obtenerCitas = async (): Promise<Cita[]> => {
   }
   if (!Array.isArray(respuesta) || !respuesta.every(esCita)) {
     throw new Error('La API devolvió datos de citas con un formato no válido.');
+  }
+
+  return respuesta;
+};
+
+export const obtenerDisponibilidad = async (
+  fecha: string,
+  barberoId: string,
+  tipo: 'servicio' | 'paquete',
+  catalogoId: string,
+): Promise<DisponibilidadCitas> => {
+  const parametros = new URLSearchParams({
+    fecha,
+    barberoId,
+    [tipo === 'servicio' ? 'servicioId' : 'paqueteId']: catalogoId,
+  });
+  const response = await fetch(`${API_CITAS}/disponibilidad?${parametros.toString()}`, {
+    headers: obtenerHeadersAutenticados(false),
+  });
+  const respuesta: unknown = await response.json();
+
+  if (!response.ok) {
+    throw new Error(obtenerMensajeError(respuesta, 'No se pudo consultar la disponibilidad.'));
+  }
+  if (
+    typeof respuesta !== 'object' ||
+    respuesta === null ||
+    !('duracionMinutos' in respuesta) ||
+    typeof respuesta.duracionMinutos !== 'number' ||
+    !Number.isInteger(respuesta.duracionMinutos) ||
+    !('horarios' in respuesta) ||
+    !Array.isArray(respuesta.horarios) ||
+    !respuesta.horarios.every(
+      (horario) => typeof horario === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(horario),
+    )
+  ) {
+    throw new Error('La API devolvió disponibilidad con un formato no válido.');
+  }
+
+  return {
+    duracionMinutos: respuesta.duracionMinutos,
+    horarios: respuesta.horarios,
+  };
+};
+
+export const crearCita = async (cita: NuevaCita): Promise<Cita> => {
+  const response = await fetch(API_CITAS, {
+    method: 'POST',
+    headers: obtenerHeadersAutenticados(),
+    body: JSON.stringify(cita),
+  });
+  const respuesta: unknown = await response.json();
+
+  if (!response.ok) {
+    throw new Error(obtenerMensajeError(respuesta, 'No se pudo registrar la cita.'));
+  }
+  if (!esCita(respuesta)) {
+    throw new Error('La API devolvió la cita creada con un formato no válido.');
   }
 
   return respuesta;

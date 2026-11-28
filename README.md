@@ -5,12 +5,12 @@ CloudBarber es una aplicación web de administración para una barbería. Permit
 ## Módulos
 
 - **Panel:** resumen de la administración.
-- **Citas:** vista de citas de demostración. Actualmente sus datos se mantienen en el estado de la aplicación y no se guardan en MySQL.
+- **Citas:** consulta las citas guardadas en MySQL, registra citas presenciales y consulta horarios disponibles por barbero.
 - **Barberos:** administración de barberos y publicaciones de cortes.
 - **Servicios:** creación, edición, activación, eliminación y ofertas de servicios.
 - **Paquetes:** creación, edición, activación, eliminación y ofertas de paquetes.
 
-Los servicios, paquetes y barberos se comunican con la API de Express y MySQL. La base de datos de cada integrante es local; clonar el repositorio no copia los registros existentes.
+Los servicios, paquetes y barberos se comunican con la API de Express y MySQL. Para que el panel web y la app móvil compartan la información, ambas deben consumir la misma instancia del backend, configurada para conectarse a la misma base MySQL. La base de datos de cada integrante puede ser local; clonar el repositorio no copia los registros existentes.
 
 ## Requisitos
 
@@ -43,8 +43,27 @@ Hay dos archivos `package-lock.json`: uno para el frontend y otro para el backen
    En macOS o Linux, puedes usar `cp backend/.env.example backend/.env`.
 3. Edita `backend/.env` y cambia `DB_USER`, `DB_PASSWORD` y `DB_PORT` según tu instalación. MySQL suele usar el puerto `3306`; el proyecto propone `3307`. Mantén `PORT=4000`, ya que el frontend se conecta a la API en ese puerto.
 
-4. En MySQL Workbench, abre `backend/database/schema.sql` y ejecuta el script completo. Este crea `cloudbarber_db`, las tablas y los estados iniciales de las citas. **Ejecútalo una sola vez al preparar una base nueva.** No borra los datos existentes, pero volver a ejecutarlo puede duplicar los estados iniciales.
-5. El esquema solo crea la estructura y los estados iniciales; no contiene los registros de servicios, paquetes ni barberos de otros integrantes. Cada persona debe agregar sus propios datos o importar un respaldo autorizado si necesita compartirlos.
+4. En MySQL Workbench, abre `backend/database/schema.sql` y ejecuta el script completo para preparar una base nueva. Este crea `cloudbarber_db`, las tablas —incluida la duración de las citas— y los estados iniciales. No borra los datos existentes; ejecútalo una sola vez por base nueva, ya que repetirlo puede duplicar los estados iniciales.
+5. En `backend/.env`, configura `ADMIN_EMAIL` y `ADMIN_PASSWORD` (mínimo 12 caracteres). Desde la carpeta `backend`, ejecuta `node crearAdmin.js` una vez para crear la cuenta con la que entrarás al panel.
+6. El esquema no incluye servicios, paquetes ni barberos de ejemplo. Después de iniciar sesión, agrega los registros necesarios desde el panel; estarán disponibles para la app móvil a través del mismo backend y base de datos.
+
+## Agenda y disponibilidad
+
+Al agendar desde el panel, la API valida y guarda la cita en MySQL, calcula el precio y la duración desde el servicio o paquete, y vuelve a comprobar el horario dentro de una transacción para evitar reservas simultáneas. Si se selecciona un método de pago, la cita se registra como pagada y se refleja en los ingresos; de lo contrario queda pendiente de pago.
+
+El horario configurado es lunes a viernes de 10:00 a 20:00 y sábados y domingos de 13:00 a 20:00, con inicios cada 30 minutos. Las citas no canceladas ocupan el tiempo completo de su duración.
+
+La API REST es compartida con la aplicación móvil. Las rutas de catálogo sin `/admin` solo devuelven elementos visibles para clientes; las rutas `/admin` requieren el token JWT del administrador y devuelven también los elementos inactivos:
+
+- `GET /api/servicios` devuelve solo servicios activos, con duración, precio y oferta. Para mostrar una oferta, la app debe usar `precio_ofertado` cuando `tiene_oferta` sea verdadero. Administración: `GET /api/servicios/admin`.
+- `GET /api/paquetes` devuelve solo paquetes activos que incluyen servicios activos, junto con duración y precios de oferta. Para mostrar una oferta, usar `precioOfertado` cuando `tieneOferta` sea verdadero. Administración: `GET /api/paquetes/admin`.
+- `GET /api/barberos` devuelve solo barberos activos y sus publicaciones de cortes (`historialCortes`). Administración: `GET /api/barberos/admin`.
+- El panel permite seleccionar archivos JPG, PNG, WEBP o GIF de hasta 5 MB para fotos de servicios, perfiles de barberos y cortes. Se almacenan localmente en `backend/uploads`; conserva y respalda esa carpeta al mover o desplegar el backend. También puedes seguir usando URLs de imágenes.
+- `POST /api/servicios/imagenes` y `POST /api/barberos/imagenes` requieren el token JWT del administrador y reciben `multipart/form-data` con el campo `imagen`; devuelven la ruta que se guarda en el registro correspondiente.
+- `GET /api/citas/disponibilidad?fecha=AAAA-MM-DD&barberoId=ID&servicioId=ID` (o `paqueteId`) devuelve los horarios vigentes para un barbero y servicio.
+- `POST /api/citas/reservar` crea una reserva pública. Recibe `cliente`, `contacto` opcional, `fecha` (`AAAA-MM-DD`), `hora` (`HH:mm`), `barberoId` y exactamente uno de `servicioId` o `paqueteId`. No acepta registrar un pago; la cita queda pendiente de pago hasta que el administrador lo registre.
+
+Los cambios del administrador que se guardan desde el panel (incluidos ofertas, estado activo/inactivo y cortes del portafolio) se escriben en MySQL; las consultas públicas anteriores leen esos mismos datos, por lo que la app móvil los verá en su siguiente consulta. Los elementos inactivos no se devuelven al cliente; los paquetes con algún servicio inactivo tampoco se ofrecen. La app móvil debe consultar disponibilidad antes de reservar y manejar una respuesta `409` si el horario se ocupa entre la consulta y el envío. El servidor vuelve a validar el horario dentro de una transacción. Desde un teléfono físico, `localhost` apunta al propio teléfono: la app debe usar la IP local del equipo donde corre el backend o la URL del servidor desplegado.
 
 `backend/.env` contiene credenciales locales y está excluido de Git. No lo compartas ni reemplaces la plantilla `.env.example` con contraseñas reales. Si alguna contraseña ya se subió al repositorio, cámbiala: ignorar o retirar el archivo no elimina su contenido del historial anterior de Git.
 

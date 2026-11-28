@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { TablaAgenda } from '../components/citas/TablaAgenda';
 import { ModalDetalleCita } from '../components/citas/DetalleCita';
+import { ModalNuevaCita } from '../components/citas/ModalNuevaCita';
 import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import type { Cita } from '../types';
+import type { NuevaCita } from '../services/citasApi';
 
 interface PropsCitas {
   citas: Cita[];
   onActualizarCita: (cita: Cita) => Promise<void>;
+  onCrearCita: (cita: NuevaCita) => Promise<Cita>;
   citaIdInicial?: string | null;
 }
 
@@ -18,16 +21,25 @@ const convertirFechaAISO = (fechaStr: string) => {
   return '';
 };
 
+const obtenerFechaLocalISO = () => {
+  const fecha = new Date();
+  const anio = fecha.getFullYear();
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+  const dia = String(fecha.getDate()).padStart(2, '0');
+  return `${anio}-${mes}-${dia}`;
+};
+
 export const Citas: React.FC<PropsCitas> = ({
   citas,
   onActualizarCita,
+  onCrearCita,
   citaIdInicial,
 }) => {
   const citaInicial = citaIdInicial
     ? citas.find((cita) => cita.id === citaIdInicial)
     : undefined;
   const [filtroFecha, setFiltroFecha] = useState(() =>
-    citaInicial ? convertirFechaAISO(citaInicial.fecha) : '2026-10-17',
+    citaInicial ? convertirFechaAISO(citaInicial.fecha) : obtenerFechaLocalISO(),
   );
   const [filtroBarbero, setFiltroBarbero] = useState('todos');
   const [filtroEstado, setFiltroEstado] = useState('todos');
@@ -35,6 +47,7 @@ export const Citas: React.FC<PropsCitas> = ({
   const [citaSeleccionada, setCitaSeleccionada] = useState<Cita | null>(
     () => citaInicial ?? null,
   );
+  const [modalNuevaCitaAbierto, setModalNuevaCitaAbierto] = useState(false);
 
   const citasFiltradas = citas.filter((cita) => {
     if (filtroFecha) {
@@ -50,6 +63,9 @@ export const Citas: React.FC<PropsCitas> = ({
     }
     return true;
   });
+  const barberos = Array.from(new Set(citas.map((cita) => cita.barberoAsignado))).sort(
+    (a, b) => a.localeCompare(b),
+  );
 
   return (
     <div className="space-y-6">
@@ -57,6 +73,15 @@ export const Citas: React.FC<PropsCitas> = ({
         etiqueta="AGENDA"
         titulo="Gestión de Citas"
         descripcion="Consulta y administra las reservas de la barbería."
+        accion={
+          <button
+            type="button"
+            onClick={() => setModalNuevaCitaAbierto(true)}
+            className="rounded-lg bg-[#D9D9D9] px-4 py-2.5 text-sm font-bold text-[#161B2C] shadow-lg transition hover:bg-[#D9D9D9]/85"
+          >
+            + Agendar cita
+          </button>
+        }
       />
 
       <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#272F4A] bg-[#161B2C]/80 p-4 shadow-lg md:grid-cols-3 md:p-5">
@@ -77,9 +102,9 @@ export const Citas: React.FC<PropsCitas> = ({
             className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-sm text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
           >
             <option value="todos">Todos los barberos</option>
-            <option value="Carlos Ruiz">Carlos Ruiz</option>
-            <option value="Diego Martín">Diego Martín</option>
-            <option value="Luis Torres">Luis Torres</option>
+            {barberos.map((barbero) => (
+              <option key={barbero} value={barbero}>{barbero}</option>
+            ))}
           </select>
         </div>
         <div>
@@ -106,6 +131,18 @@ export const Citas: React.FC<PropsCitas> = ({
           cita={citaSeleccionada}
           onClose={() => setCitaSeleccionada(null)}
           onGuardar={onActualizarCita}
+        />
+      )}
+
+      {modalNuevaCitaAbierto && (
+        <ModalNuevaCita
+          onClose={() => setModalNuevaCitaAbierto(false)}
+          onCrear={async (nuevaCita) => {
+            const citaCreada = await onCrearCita(nuevaCita);
+            setFiltroFecha(convertirFechaAISO(citaCreada.fecha));
+            setFiltroBarbero('todos');
+            setFiltroEstado('todos');
+          }}
         />
       )}
     </div>

@@ -3,10 +3,12 @@ import { TarjetaBarbero } from '../components/barberos/TarjetaBarbero';
 import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import { ModalBarbero } from '../components/barberos/ModalBarbero';
 import type { Barbero, PublicacionCorte } from '../types';
-import { obtenerHeadersAutenticados } from '../services/api';
+import { API_BASE_URL, obtenerHeadersAutenticados } from '../services/api';
 
 const obtenerBarberos = async (): Promise<Barbero[]> => {
-  const response = await fetch('http://localhost:4000/api/barberos');
+  const response = await fetch(`${API_BASE_URL}/api/barberos/admin`, {
+    headers: obtenerHeadersAutenticados(false),
+  });
   if (!response.ok) {
     throw new Error(`Error al obtener barberos: ${response.status}`);
   }
@@ -16,6 +18,7 @@ const obtenerBarberos = async (): Promise<Barbero[]> => {
 
 export const Barberos: React.FC = () => {
   const [barberos, setBarberos] = useState<Barbero[]>([]);
+  const [errorEstado, setErrorEstado] = useState('');
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [barberoAEditar, setBarberoAEditar] = useState<Barbero | null>(null);
@@ -49,8 +52,8 @@ export const Barberos: React.FC = () => {
   const handleGuardarBarbero = async (barb: Barbero) => {
     const response = await fetch(
       barberoAEditar
-        ? `http://localhost:4000/api/barberos/${barb.id}`
-        : 'http://localhost:4000/api/barberos',
+        ? `${API_BASE_URL}/api/barberos/${barb.id}`
+        : `${API_BASE_URL}/api/barberos`,
       {
         method: barberoAEditar ? 'PUT' : 'POST',
         headers: obtenerHeadersAutenticados(),
@@ -73,16 +76,32 @@ export const Barberos: React.FC = () => {
     );
   };
 
-  const handleCambiarEstado = (id: string) => {
-    setBarberos((prev) =>
-      prev.map((b) =>
-        b.id === id ? { ...b, estado: b.estado === 'Activo' ? 'Inactivo' : 'Activo' } : b
-      )
-    );
+  const handleCambiarEstado = async (id: string) => {
+    const barbero = barberos.find((item) => item.id === id);
+    if (!barbero) return;
+
+    const estado = barbero.estado === 'Activo' ? 'Inactivo' : 'Activo';
+    setErrorEstado('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/barberos/${id}/estado`, {
+        method: 'PATCH',
+        headers: obtenerHeadersAutenticados(),
+        body: JSON.stringify({ estado }),
+      });
+      if (!response.ok) {
+        throw new Error(`No se pudo actualizar el estado del barbero (${response.status}).`);
+      }
+
+      setBarberos((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, estado } : item))
+      );
+    } catch (error) {
+      setErrorEstado(error instanceof Error ? error.message : 'No se pudo actualizar el estado del barbero.');
+    }
   };
 
   const handleAgregarCorte = async (idBarbero: string, publicacion: Omit<PublicacionCorte, 'id'>) => {
-    const response = await fetch(`http://localhost:4000/api/barberos/${idBarbero}/cortes`, {
+    const response = await fetch(`${API_BASE_URL}/api/barberos/${idBarbero}/cortes`, {
       method: 'POST',
       headers: obtenerHeadersAutenticados(),
       body: JSON.stringify({
@@ -135,6 +154,12 @@ export const Barberos: React.FC = () => {
           </button>
         }
       />
+
+      {errorEstado && (
+        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+          {errorEstado}
+        </p>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="flex items-center justify-between rounded-xl border border-[#272F4A]/80 bg-[#161B2C]/70 px-4 py-3">

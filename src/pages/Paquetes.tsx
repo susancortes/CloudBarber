@@ -29,7 +29,9 @@ interface ServicioCatalogo {
 }
 
 const obtenerServicios = async (): Promise<ServicioCatalogo[]> => {
-  const response = await fetch('http://localhost:4000/api/servicios');
+  const response = await fetch('http://localhost:4000/api/servicios/admin', {
+    headers: obtenerHeadersAutenticados(false),
+  });
   if (!response.ok) {
     throw new Error(`Error al obtener servicios: ${response.status}`);
   }
@@ -42,7 +44,9 @@ const obtenerServicios = async (): Promise<ServicioCatalogo[]> => {
 };
 
 const obtenerPaquetes = async (): Promise<Paquete[]> => {
-  const response = await fetch('http://localhost:4000/api/paquetes');
+  const response = await fetch('http://localhost:4000/api/paquetes/admin', {
+    headers: obtenerHeadersAutenticados(false),
+  });
   if (!response.ok) {
     throw new Error(`Error al obtener paquetes: ${response.status}`);
   }
@@ -69,6 +73,7 @@ export const Paquetes: React.FC = () => {
   const [paqueteAEliminar, setPaqueteAEliminar] = useState<Paquete | null>(null);
   const [eliminandoPaquete, setEliminandoPaquete] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
+  const [errorEstado, setErrorEstado] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -150,14 +155,28 @@ export const Paquetes: React.FC = () => {
     );
   };
 
-  const handleCambiarEstado = (id: string) => {
-    setPaquetes((prev) =>
-      prev.map((paquete) =>
-        paquete.id === id
-          ? { ...paquete, estado: paquete.estado === 'Activo' ? 'Inactivo' : 'Activo' }
-          : paquete
-      )
-    );
+  const handleCambiarEstado = async (id: string) => {
+    const paquete = paquetes.find((item) => item.id === id);
+    if (!paquete) return;
+
+    const estado = paquete.estado === 'Activo' ? 'Inactivo' : 'Activo';
+    setErrorEstado('');
+    try {
+      const response = await fetch(`http://localhost:4000/api/paquetes/${id}/estado`, {
+        method: 'PATCH',
+        headers: obtenerHeadersAutenticados(),
+        body: JSON.stringify({ estado }),
+      });
+      if (!response.ok) {
+        throw new Error(`No se pudo actualizar el estado del paquete (${response.status}).`);
+      }
+
+      setPaquetes((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, estado } : item))
+      );
+    } catch (error) {
+      setErrorEstado(error instanceof Error ? error.message : 'No se pudo actualizar el estado del paquete.');
+    }
   };
 
   const handleEliminarPaquete = async () => {
@@ -229,6 +248,12 @@ export const Paquetes: React.FC = () => {
           </button>
         }
       />
+
+      {errorEstado && (
+        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+          {errorEstado}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#272F4A] bg-[#161B2C]/80 p-4 shadow-lg md:grid-cols-2 md:p-5">
         <div>

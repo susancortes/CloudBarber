@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 require('dotenv').config();
 
 const serviciosRoutes = require('./routes/serviciosRoutes');
@@ -14,6 +15,11 @@ const app = express();
 // Middlewares
 app.use(cors());
 app.use(express.json());
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), {
+    dotfiles: 'deny',
+    index: false,
+    setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+}));
 app.use('/api/servicios', serviciosRoutes);
 app.use('/api/paquetes', paquetesRoutes);
 app.use('/api/barberos', barberosRoutes);

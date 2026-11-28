@@ -1,4 +1,10 @@
 const db = require('../config/db');
+const crypto = require('crypto');
+const {
+    convertirDuracionAMinutos,
+    convertirHoraAMinutos,
+    obtenerHorariosDisponibles,
+} = require('../utils/citasDisponibilidad');
 
 const estadosValidos = ['Pendiente', 'Confirmada', 'Realizada', 'Cancelada'];
 const metodosValidos = ['Efectivo', 'Tarjeta', 'Transferencia'];
@@ -18,6 +24,273 @@ const convertirFecha = (fecha) => {
     }
 
     return `${anio}-${mes}-${dia}`;
+};
+
+const validarFechaISO = (fecha) => {
+    if (typeof fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return false;
+    const fechaValidada = new Date(`${fecha}T00:00:00.000Z`);
+    return !Number.isNaN(fechaValidada.getTime()) && fechaValidada.toISOString().slice(0, 10) === fecha;
+};
+
+const esIdPositivo = (valor) => /^\d+$/.test(String(valor)) && Number(valor) > 0;
+
+const obtenerCatalogoSeleccionado = async (conexion, servicioId, paqueteId) => {
+    if (servicioId != null) {
+        const [servicios] = await conexion.query(
+            `SELECT id, nombre_servicio AS nombre, duracion, precio,
+                    tiene_oferta, precio_ofertado
+             FROM servicios
+             WHERE id = ? AND estado = 'Activo'`,
+            [servicioId]
+        );
+        if (servicios.length === 0) return null;
+
+        const servicio = servicios[0];
+        return {
+            id: servicio.id,
+            nombre: servicio.nombre,
+            duracionMinutos: convertirDuracionAMinutos(servicio.duracion),
+            precio: Number(
+                servicio.tiene_oferta && servicio.precio_ofertado != null
+                    ? servicio.precio_ofertado
+                    : servicio.precio
+            ),
+            servicioId: servicio.id,
+            paqueteId: null,
+        };
+    }
+
+    const [paquetes] = await conexion.query(
+        `SELECT id, nombre_paquete AS nombre, duracion_total, precio_regular,
+                tiene_oferta, precio_ofertado
+         FROM paquetes
+         WHERE id = ? AND estado = 'Activo'
+           AND EXISTS (
+               SELECT 1 FROM paquete_servicios ps WHERE ps.paquete_id = paquetes.id
+           )
+           AND NOT EXISTS (
+               SELECT 1
+               FROM paquete_servicios ps
+               JOIN servicios s ON s.id = ps.servicio_id
+               WHERE ps.paquete_id = paquetes.id AND s.estado <> 'Activo'
+           )`,
+        [paqueteId]
+    );
+    if (paquetes.length === 0) return null;
+
+    const paquete = paquetes[0];
+    return {
+        id: paquete.id,
+        nombre: paquete.nombre,
+        duracionMinutos: convertirDuracionAMinutos(paquete.duracion_total),
+        precio: Number(
+            paquete.tiene_oferta && paquete.precio_ofertado != null
+                ? paquete.precio_ofertado
+                : paquete.precio_regular
+        ),
+        servicioId: null,
+        paqueteId: paquete.id,
+    };
+};
+
+const obtenerCitasOcupadas = async (conexion, fecha, barberoId) => {
+    const [citas] = await conexion.query(
+        `SELECT c.hora, c.duracion_minutos, s.duracion AS duracion_servicio,
+                p.duracion_total AS duracion_paquete
+         FROM citas c
+         LEFT JOIN servicios s ON s.id = c.servicio_id
+         LEFT JOIN paquetes p ON p.id = c.paquete_id
+         LEFT JOIN estados_cita e ON e.id = c.estado_id
+         WHERE c.fecha = ? AND c.barbero_id = ?
+           AND (e.nombre_estado IS NULL OR e.nombre_estado <> 'Cancelada')`,
+        [fecha, barberoId]
+    );
+
+    return citas.map((cita) => ({
+        hora: cita.hora,
+        duracionMinutos: cita.duracion_minutos == null
+            ? convertirDuracionAMinutos(cita.duracion_servicio || cita.duracion_paquete)
+            : Number(cita.duracion_minutos),
+    }));
+};
+
+const obtenerDisponibilidad = async (req, res) => {
+    const { fecha, barberoId, servicioId, paqueteId } = req.query;
+    const tieneServicio = servicioId != null;
+    const tienePaquete = paqueteId != null;
+
+    if (
+        !validarFechaISO(fecha) ||
+        !esIdPositivo(barberoId) ||
+        tieneServicio === tienePaquete ||
+        (tieneServicio && !esIdPositivo(servicioId)) ||
+        (tienePaquete && !esIdPositivo(paqueteId))
+    ) {
+        return res.status(400).json({ error: 'Los datos para consultar disponibilidad no son válidos' });
+    }
+
+    try {
+        const [barberos] = await db.query(
+            `SELECT id FROM barberos WHERE id = ? AND estado = 'Activo'`,
+            [barberoId]
+        );
+        if (barberos.length === 0) {
+            return res.status(404).json({ error: 'No se encontró un barbero activo con ese identificador' });
+        }
+
+        const catalogo = await obtenerCatalogoSeleccionado(
+            db,
+            tieneServicio ? servicioId : null,
+            tienePaquete ? paqueteId : null
+        );
+        if (!catalogo) {
+            return res.status(404).json({ error: 'No se encontró un servicio o paquete activo con ese identificador' });
+        }
+        if (!catalogo.duracionMinutos) {
+            return res.status(400).json({ error: 'La duración del servicio o paquete no tiene un formato válido' });
+        }
+
+        const citasOcupadas = await obtenerCitasOcupadas(db, fecha, barberoId);
+        res.json({
+            duracionMinutos: catalogo.duracionMinutos,
+            horarios: obtenerHorariosDisponibles(fecha, catalogo.duracionMinutos, citasOcupadas),
+        });
+    } catch (error) {
+        console.error('Error al consultar disponibilidad:', error.message);
+        res.status(500).json({ error: 'No se pudo consultar la disponibilidad de citas' });
+    }
+};
+
+const crearCita = async (req, res) => {
+    const cita = req.body || {};
+    const servicioId = cita.servicioId == null ? null : cita.servicioId;
+    const paqueteId = cita.paqueteId == null ? null : cita.paqueteId;
+
+    if (
+        typeof cita.cliente !== 'string' ||
+        !cita.cliente.trim() ||
+        cita.cliente.trim().length > 100 ||
+        (cita.contacto != null &&
+            (typeof cita.contacto !== 'string' || cita.contacto.trim().length > 150)) ||
+        !validarFechaISO(cita.fecha) ||
+        convertirHoraAMinutos(cita.hora) === null ||
+        !esIdPositivo(cita.barberoId) ||
+        (servicioId == null) === (paqueteId == null) ||
+        (servicioId != null && !esIdPositivo(servicioId)) ||
+        (paqueteId != null && !esIdPositivo(paqueteId)) ||
+        (cita.metodoPago != null && !metodosValidos.includes(cita.metodoPago))
+    ) {
+        return res.status(400).json({ error: 'Los datos de la nueva cita no son válidos' });
+    }
+
+    let conexion;
+    let transaccionIniciada = false;
+    try {
+        conexion = await db.getConnection();
+        await conexion.beginTransaction();
+        transaccionIniciada = true;
+
+        const [barberos] = await conexion.query(
+            `SELECT id, nombre FROM barberos
+             WHERE id = ? AND estado = 'Activo'
+             FOR UPDATE`,
+            [cita.barberoId]
+        );
+        if (barberos.length === 0) {
+            await conexion.rollback();
+            transaccionIniciada = false;
+            return res.status(404).json({ error: 'El barbero seleccionado no está disponible' });
+        }
+
+        const catalogo = await obtenerCatalogoSeleccionado(conexion, servicioId, paqueteId);
+        if (!catalogo) {
+            await conexion.rollback();
+            transaccionIniciada = false;
+            return res.status(404).json({ error: 'El servicio o paquete seleccionado ya no está disponible' });
+        }
+        if (!catalogo.duracionMinutos) {
+            await conexion.rollback();
+            transaccionIniciada = false;
+            return res.status(400).json({ error: 'La duración del servicio o paquete no tiene un formato válido' });
+        }
+
+        const citasOcupadas = await obtenerCitasOcupadas(conexion, cita.fecha, cita.barberoId);
+        const horarios = obtenerHorariosDisponibles(
+            cita.fecha,
+            catalogo.duracionMinutos,
+            citasOcupadas
+        );
+        if (!horarios.includes(cita.hora)) {
+            await conexion.rollback();
+            transaccionIniciada = false;
+            return res.status(409).json({ error: 'Ese horario ya no está disponible; selecciona otro' });
+        }
+
+        const [estados] = await conexion.query(
+            `SELECT id FROM estados_cita WHERE nombre_estado = 'Confirmada' ORDER BY id LIMIT 1`
+        );
+        if (estados.length === 0) {
+            throw new Error('No existe el estado "Confirmada" en la base de datos');
+        }
+
+        const id = crypto.randomBytes(5).toString('hex').toUpperCase();
+        const hora = `${cita.hora} h`;
+        await conexion.query(
+            `INSERT INTO citas
+                (id, cliente, contacto, servicio_id, paquete_id, barbero_id, fecha, hora,
+                 duracion_minutos, estado_id, precio_total, metodo_pago, pagado)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+                id,
+                cita.cliente.trim(),
+                cita.contacto?.trim() || null,
+                catalogo.servicioId,
+                catalogo.paqueteId,
+                cita.barberoId,
+                cita.fecha,
+                hora,
+                catalogo.duracionMinutos,
+                estados[0].id,
+                catalogo.precio,
+                cita.metodoPago || null,
+                Boolean(cita.metodoPago),
+            ]
+        );
+
+        await conexion.commit();
+        transaccionIniciada = false;
+        const [anio, mes, dia] = cita.fecha.split('-');
+        res.status(201).json({
+            id,
+            cliente: cita.cliente.trim(),
+            contacto: cita.contacto?.trim() || undefined,
+            servicioOpaquete: catalogo.nombre,
+            barberoAsignado: barberos[0].nombre,
+            fecha: `${dia}/${mes}/${anio}`,
+            hora,
+            estado: 'Confirmada',
+            precioTotal: catalogo.precio,
+            pagado: Boolean(cita.metodoPago),
+            metodoPago: cita.metodoPago || undefined,
+        });
+    } catch (error) {
+        if (conexion && transaccionIniciada) await conexion.rollback();
+        console.error('Error al crear cita:', error.message);
+        res.status(500).json({ error: 'No se pudo registrar la cita en la base de datos' });
+    } finally {
+        if (conexion) conexion.release();
+    }
+};
+
+const reservarCita = async (req, res) => {
+    const cita = req.body || {};
+    if (cita.metodoPago != null || cita.pagado != null) {
+        return res.status(400).json({
+            error: 'Las reservas públicas no pueden registrar pagos',
+        });
+    }
+
+    return crearCita(req, res);
 };
 
 const obtenerCitas = async (req, res) => {
@@ -159,4 +432,10 @@ const actualizarCita = async (req, res) => {
     }
 };
 
-module.exports = { obtenerCitas, actualizarCita };
+module.exports = {
+    obtenerCitas,
+    obtenerDisponibilidad,
+    crearCita,
+    reservarCita,
+    actualizarCita,
+};

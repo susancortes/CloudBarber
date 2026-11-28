@@ -120,6 +120,7 @@ CREATE TABLE IF NOT EXISTS citas (
     barbero_id INT NULL,
     fecha DATE NOT NULL,
     hora VARCHAR(10) NOT NULL,
+    duracion_minutos SMALLINT UNSIGNED NULL,
     estado_id INT DEFAULT 1, 
     precio_total DECIMAL(10, 2) NOT NULL,
     metodo_pago ENUM('Efectivo', 'Tarjeta', 'Transferencia') NULL,
@@ -129,6 +130,21 @@ CREATE TABLE IF NOT EXISTS citas (
     FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE SET NULL,
     FOREIGN KEY (estado_id) REFERENCES estados_cita(id)
 );
+
+SET @agregar_duracion_cita = (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE citas ADD COLUMN duracion_minutos SMALLINT UNSIGNED NULL AFTER hora',
+        'SELECT 1'
+    )
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'citas'
+      AND COLUMN_NAME = 'duracion_minutos'
+);
+PREPARE cita_duracion_stmt FROM @agregar_duracion_cita;
+EXECUTE cita_duracion_stmt;
+DEALLOCATE PREPARE cita_duracion_stmt;
 
 SET @agregar_metodo_pago_cita = (
     SELECT IF(

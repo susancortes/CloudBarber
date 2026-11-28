@@ -7,7 +7,7 @@ import { Barberos } from './pages/Barberos';
 import { Servicios } from './pages/Servicios';
 import { Paquetes } from './pages/Paquetes';
 import { LoginAdmin } from './pages/LoginAdmin';
-import { guardarCita, obtenerCitas } from './services/citasApi';
+import { crearCita, guardarCita, obtenerCitas, type NuevaCita } from './services/citasApi';
 import type { Cita } from './types';
 
 export function App() {
@@ -23,56 +23,7 @@ export function App() {
   const cargandoCitas = sesionActiva && !citasCargadas;
 
   // Estado global de las citas para que no se reinicien al cambiar de pantalla
-  const [citas, setCitas] = useState<Cita[]>([
-    {
-      id: '#001',
-      cliente: 'Juan Pérez',
-      contacto: '612 345 678 · juan.perez@correo.es',
-      servicioOpaquete: 'Corte clásico',
-      barberoAsignado: 'Carlos Ruiz',
-      fecha: '17/10/2026',
-      hora: '10:00 h',
-      estado: 'Confirmada',
-      precioTotal: 200,
-      pagado: false,
-    },
-    {
-      id: '#002',
-      cliente: 'Miguel López',
-      contacto: '612 987 654 · miguel@correo.es',
-      servicioOpaquete: 'Corte + barba',
-      barberoAsignado: 'Diego Martín',
-      fecha: '17/10/2026',
-      hora: '11:00 h',
-      estado: 'Pendiente',
-      precioTotal: 350,
-      pagado: false,
-    },
-    {
-      id: '#003',
-      cliente: 'Pedro García',
-      contacto: '612 111 222 · pedro@correo.es',
-      servicioOpaquete: 'Arreglo de barba',
-      barberoAsignado: 'Luis Torres',
-      fecha: '17/10/2026',
-      hora: '12:00 h',
-      estado: 'Confirmada',
-      precioTotal: 150,
-      pagado: true,
-    },
-    {
-      id: '#004',
-      cliente: 'Andrés Gómez',
-      contacto: '612 333 444 · andres@correo.es',
-      servicioOpaquete: 'Corte clásico',
-      barberoAsignado: 'Carlos Ruiz',
-      fecha: '17/10/2026',
-      hora: '13:00 h',
-      estado: 'Pendiente',
-      precioTotal: 200,
-      pagado: false,
-    },
-  ]);
+  const [citas, setCitas] = useState<Cita[]>([]);
 
   useEffect(() => {
     const verificarSesion = async () => {
@@ -109,26 +60,7 @@ export function App() {
         const citasGuardadas = await obtenerCitas();
         if (cancelado) return;
 
-        setCitas((actuales) => {
-          const citasPorId = new Map(actuales.map((cita) => [cita.id, cita]));
-          citasGuardadas.forEach((citaGuardada) => {
-            const citaActual = citasPorId.get(citaGuardada.id);
-            citasPorId.set(citaGuardada.id, {
-              ...citaActual,
-              ...citaGuardada,
-              contacto: citaGuardada.contacto ?? citaActual?.contacto,
-              servicioOpaquete:
-                citaGuardada.servicioOpaquete === 'Servicio no especificado'
-                  ? citaActual?.servicioOpaquete ?? citaGuardada.servicioOpaquete
-                  : citaGuardada.servicioOpaquete,
-              barberoAsignado:
-                citaGuardada.barberoAsignado === 'Sin asignar'
-                  ? citaActual?.barberoAsignado ?? citaGuardada.barberoAsignado
-                  : citaGuardada.barberoAsignado,
-            });
-          });
-          return Array.from(citasPorId.values());
-        });
+        setCitas(citasGuardadas);
         setErrorCitas('');
       } catch (error) {
         if (!cancelado) {
@@ -153,12 +85,21 @@ export function App() {
     setErrorCitas('');
   };
 
+  const handleCrearCita = async (citaNueva: NuevaCita): Promise<Cita> => {
+    const citaCreada = await crearCita(citaNueva);
+    setCitas((prev) => [citaCreada, ...prev]);
+    setErrorCitas('');
+    return citaCreada;
+  };
+
   const handleCerrarSesion = () => {
     localStorage.removeItem('cloudbarber_token');
     localStorage.removeItem('cloudbarber_admin');
     setPaginaActual('panel');
     setSesionActiva(false);
     setCitasCargadas(false);
+    setCitas([]);
+    setErrorCitas('');
     setSolicitudCita((solicitud) => ({ id: null, token: solicitud.token + 1 }));
   };
 
@@ -214,6 +155,7 @@ export function App() {
                   key={solicitudCita.token}
                   citas={citas}
                   onActualizarCita={handleActualizarCita}
+                  onCrearCita={handleCrearCita}
                   citaIdInicial={solicitudCita.id}
                 />
               )}

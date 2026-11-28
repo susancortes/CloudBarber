@@ -3,7 +3,7 @@ import { ModalConfirmacion } from '../components/common/ModalConfirmacion';
 import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import { ModalServicio } from '../components/servicios/ModalServicio';
 import type { Servicio } from '../types';
-import { obtenerHeadersAutenticados } from '../services/api';
+import { obtenerHeadersAutenticados, obtenerUrlImagen } from '../services/api';
 
 interface ServicioApi {
   id: string | number;
@@ -19,7 +19,9 @@ interface ServicioApi {
 }
 
 const obtenerServicios = async (): Promise<Servicio[]> => {
-  const response = await fetch('http://localhost:4000/api/servicios');
+  const response = await fetch('http://localhost:4000/api/servicios/admin', {
+    headers: obtenerHeadersAutenticados(false),
+  });
   if (!response.ok) {
     throw new Error(`Error al obtener servicios: ${response.status}`);
   }
@@ -52,6 +54,7 @@ export const Servicios: React.FC = () => {
   const [servicioAEliminar, setServicioAEliminar] = useState<Servicio | null>(null);
   const [eliminandoServicio, setEliminandoServicio] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
+  const [errorEstado, setErrorEstado] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -114,6 +117,7 @@ export const Servicios: React.FC = () => {
     if (!servicioActual) return;
 
     const nuevoEstado = servicioActual.estado === 'Activo' ? 'Inactivo' : 'Activo';
+    setErrorEstado('');
     setServicios((prev) =>
       prev.map((servicio) => (servicio.id === id ? { ...servicio, estado: nuevoEstado } : servicio))
     );
@@ -134,7 +138,9 @@ export const Servicios: React.FC = () => {
           servicio.id === id ? { ...servicio, estado: servicioActual.estado } : servicio
         )
       );
-      console.error('Error al cambiar el estado del servicio:', error);
+      setErrorEstado(
+        error instanceof Error ? error.message : 'No se pudo actualizar el estado del servicio.'
+      );
     }
   };
 
@@ -207,6 +213,12 @@ export const Servicios: React.FC = () => {
         }
       />
 
+      {errorEstado && (
+        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+          {errorEstado}
+        </p>
+      )}
+
       <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#272F4A] bg-[#161B2C]/80 p-4 shadow-lg md:grid-cols-3 md:p-5">
         <div>
           <label className="mb-1 block text-xs text-[#D9D9D9]/65">Filtrar por categoría</label>
@@ -275,7 +287,7 @@ export const Servicios: React.FC = () => {
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#272F4A] bg-[#272F4A]/50 text-sm text-[#D9D9D9]/60">
                           {servicio.foto ? (
-                            <img src={servicio.foto} alt={servicio.nombreServicio} className="h-full w-full object-cover" />
+                            <img src={obtenerUrlImagen(servicio.foto)} alt={servicio.nombreServicio} className="h-full w-full object-cover" />
                           ) : (
                             '✂️'
                           )}

@@ -11,8 +11,21 @@ interface PropsPanel {
 export const Panel: React.FC<PropsPanel> = ({ citas, irACitas }) => {
   const [mostrarDetalleIngresos, setMostrarDetalleIngresos] = useState(false);
 
-  // Filtrar citas del día (ej. 17/10/2026)
-  const citasHoy = citas.filter((c) => c.fecha === '17/10/2026');
+  const fechaActual = new Date();
+  const fechaHoy = [
+    String(fechaActual.getDate()).padStart(2, '0'),
+    String(fechaActual.getMonth() + 1).padStart(2, '0'),
+    fechaActual.getFullYear(),
+  ].join('/');
+  const fechaFormateada = new Intl.DateTimeFormat('es-MX', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(fechaActual);
+  const fechaFormateadaCapitalizada =
+    fechaFormateada.charAt(0).toLocaleUpperCase('es-MX') + fechaFormateada.slice(1);
+  const citasHoy = citas.filter((c) => c.fecha === fechaHoy);
   const confirmadasHoy = citasHoy.filter((c) => c.estado === 'Confirmada').length;
   const realizadasHoy = citasHoy.filter((c) => c.estado === 'Realizada').length;
   const pendientesHoy = citasHoy.filter((c) => c.estado === 'Pendiente').length;
@@ -32,7 +45,7 @@ export const Panel: React.FC<PropsPanel> = ({ citas, irACitas }) => {
         descripcion="Resumen de la actividad de tu barbería."
         accion={
           <span className="w-fit rounded-lg border border-[#D9D9D9]/15 bg-[#161B2C]/50 px-3 py-2 text-xs text-[#D9D9D9]/70">
-            Sábado, 17 de octubre de 2026
+            {fechaFormateadaCapitalizada}
           </span>
         }
       />
@@ -146,7 +159,13 @@ export const Panel: React.FC<PropsPanel> = ({ citas, irACitas }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#272F4A]/60 text-sm">
-              {citasHoy.map((cita) => (
+              {citasHoy.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-6 py-8 text-center text-[#D9D9D9]/50">
+                    No hay citas programadas para hoy.
+                  </td>
+                </tr>
+              ) : citasHoy.map((cita) => (
                 <tr key={cita.id} className="transition-colors hover:bg-[#272F4A]/20">
                   <td className="px-6 py-4 font-semibold text-[#D9D9D9]">{cita.hora}</td>
                   <td className="px-6 py-4">

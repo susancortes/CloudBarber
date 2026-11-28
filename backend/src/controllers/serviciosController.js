@@ -1,14 +1,20 @@
 const db = require('../config/db');
 
-// 1. Obtener todos los servicios
-const obtenerServicios = async (req, res) => {
+const listarServicios = async (res, incluirInactivos) => {
     try {
-        const [rows] = await db.query('SELECT * FROM servicios');
+        const [rows] = await db.query(
+            incluirInactivos
+                ? 'SELECT * FROM servicios'
+                : `SELECT * FROM servicios WHERE estado = 'Activo'`
+        );
         res.json(rows);
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
 };
+
+const obtenerServicios = async (req, res) => listarServicios(res, false);
+const obtenerServiciosAdmin = async (req, res) => listarServicios(res, true);
 
 // 2. Crear un nuevo servicio
 const crearServicio = async (req, res) => {
@@ -161,6 +167,7 @@ const eliminarServicio = async (req, res) => {
 
 module.exports = {
     obtenerServicios,
+    obtenerServiciosAdmin,
     crearServicio,
     actualizarServicio,
     actualizarEstadoServicio,

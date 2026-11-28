@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import type { Barbero } from '../../types';
+import { subirImagenLocal } from '../../services/api';
+import { SelectorImagenLocal } from '../common/SelectorImagenLocal';
 
 interface PropsModalBarbero {
   onClose: () => void;
@@ -15,6 +17,7 @@ export const ModalBarbero: React.FC<PropsModalBarbero> = ({
   const [nombre, setNombre] = useState(barberoAEditar?.nombre ?? '');
   const [rol, setRol] = useState(barberoAEditar?.rol ?? 'Barbero');
   const [fotoPerfil, setFotoPerfil] = useState(barberoAEditar?.fotoPerfil ?? '');
+  const [archivoFotoPerfil, setArchivoFotoPerfil] = useState<File | null>(null);
   const [errorGuardar, setErrorGuardar] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
@@ -26,7 +29,7 @@ export const ModalBarbero: React.FC<PropsModalBarbero> = ({
       id: barberoAEditar ? barberoAEditar.id : Date.now().toString(),
       nombre,
       rol,
-      fotoPerfil,
+      fotoPerfil: archivoFotoPerfil ? await subirImagenLocal(archivoFotoPerfil) : fotoPerfil,
       estado: barberoAEditar ? barberoAEditar.estado : 'Activo',
       historialCortes: barberoAEditar ? barberoAEditar.historialCortes : [],
     };
@@ -79,12 +82,24 @@ export const ModalBarbero: React.FC<PropsModalBarbero> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs text-[#D9D9D9]/70">URL de foto de perfil (Opcional)</label>
+            <SelectorImagenLocal
+              label="Subir imagen de perfil (Opcional)"
+              archivo={archivoFotoPerfil}
+              onChange={(archivo) => {
+                setArchivoFotoPerfil(archivo);
+                if (archivo) setFotoPerfil('');
+              }}
+              disabled={guardando}
+            />
+            <label className="mt-3 mb-1 block text-xs text-[#D9D9D9]/70">O ingresa una URL</label>
             <input
               type="text"
               placeholder="https://..."
               value={fotoPerfil}
-              onChange={(e) => setFotoPerfil(e.target.value)}
+              onChange={(e) => {
+                setFotoPerfil(e.target.value);
+                setArchivoFotoPerfil(null);
+              }}
               className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
             />
           </div>

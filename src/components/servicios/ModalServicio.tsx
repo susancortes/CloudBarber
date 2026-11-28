@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import type { Servicio } from '../../types';
+import { subirImagenLocal } from '../../services/api';
+import { SelectorImagenLocal } from '../common/SelectorImagenLocal';
 
 interface PropsModalServicio {
   isOpen: boolean;
@@ -32,6 +34,7 @@ const FormularioModalServicio: React.FC<PropsFormularioModalServicio> = ({
     servicioAEditar?.categoria ?? 'Cabello'
   );
   const [foto, setFoto] = useState(servicioAEditar?.foto ?? '');
+  const [archivoFoto, setArchivoFoto] = useState<File | null>(null);
   const [tieneOferta, setTieneOferta] = useState(servicioAEditar?.tieneOferta ?? false);
   const [precioOfertado, setPrecioOfertado] = useState(
     servicioAEditar?.precioOfertado ?? servicioAEditar?.precio ?? 150
@@ -52,7 +55,7 @@ const FormularioModalServicio: React.FC<PropsFormularioModalServicio> = ({
       tieneOferta,
       precioOfertado: tieneOferta ? Number(precioOfertado) : undefined,
       categoria,
-      foto,
+      foto: archivoFoto ? await subirImagenLocal(archivoFoto, 'servicios') : foto,
       estado: servicioAEditar ? servicioAEditar.estado : 'Activo',
     };
 
@@ -141,12 +144,24 @@ const FormularioModalServicio: React.FC<PropsFormularioModalServicio> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs text-[#D9D9D9]/65">URL de foto referencial (Opcional)</label>
+            <SelectorImagenLocal
+              label="Subir imagen (Opcional)"
+              archivo={archivoFoto}
+              onChange={(archivo) => {
+                setArchivoFoto(archivo);
+                if (archivo) setFoto('');
+              }}
+              disabled={guardando}
+            />
+            <label className="mt-3 mb-1 block text-xs text-[#D9D9D9]/65">O ingresa una URL</label>
             <input
               type="text"
               placeholder="https://..."
               value={foto}
-              onChange={(e) => setFoto(e.target.value)}
+              onChange={(e) => {
+                setFoto(e.target.value);
+                setArchivoFoto(null);
+              }}
               className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
             />
           </div>

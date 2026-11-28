@@ -1,9 +1,24 @@
 const db = require('../config/db');
 
-// 1. Obtener todos los paquetes con sus servicios incluidos
-const obtenerPaquetes = async (req, res) => {
+const listarPaquetes = async (res, incluirInactivos) => {
     try {
-        const [paquetes] = await db.query('SELECT * FROM paquetes');
+        const [paquetes] = await db.query(
+            incluirInactivos
+                ? 'SELECT * FROM paquetes'
+                : `SELECT p.*
+                   FROM paquetes p
+                   WHERE p.estado = 'Activo'
+                     AND EXISTS (
+                         SELECT 1 FROM paquete_servicios ps
+                         WHERE ps.paquete_id = p.id
+                     )
+                     AND NOT EXISTS (
+                         SELECT 1
+                         FROM paquete_servicios ps
+                         JOIN servicios s ON s.id = ps.servicio_id
+                         WHERE ps.paquete_id = p.id AND s.estado <> 'Activo'
+                     )`
+        );
         
         // Para cada paquete, buscamos los nombres de los servicios que incluye en la tabla intermedia
         const paquetesConServicios = await Promise.all(
@@ -35,6 +50,9 @@ const obtenerPaquetes = async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 };
+
+const obtenerPaquetes = async (req, res) => listarPaquetes(res, false);
+const obtenerPaquetesAdmin = async (req, res) => listarPaquetes(res, true);
 
 // 2. Crear un nuevo paquete y asociar sus servicios
 const crearPaquete = async (req, res) => {
@@ -198,9 +216,35 @@ const eliminarPaquete = async (req, res) => {
     }
 };
 
+const actualizarEstadoPaquete = async (req, res) => {
+    const { estado } = req.body || {};
+    if (estado !== 'Activo' && estado !== 'Inactivo') {
+        return res.status(400).json({ error: 'El estado debe ser Activo o Inactivo' });
+    }
+
+    try {
+        const [result] = await db.query(
+            'UPDATE paquetes SET estado = ? WHERE id = ?',
+            [estado, req.params.id]
+        );
+        if (result.affectedRows === 0) {
+            const [rows] = await db.query('SELECT id FROM paquetes WHERE id = ?', [req.params.id]);
+            if (rows.length === 0) {
+                return res.status(404).json({ error: 'Paquete no encontrado' });
+            }
+        }
+
+        res.json({ mensaje: 'Estado del paquete actualizado correctamente' });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
 module.exports = {
     obtenerPaquetes,
+    obtenerPaquetesAdmin,
     crearPaquete,
     actualizarPaquete,
-    eliminarPaquete
+    eliminarPaquete,
+    actualizarEstadoPaquete,
 };

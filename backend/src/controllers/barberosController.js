@@ -1,9 +1,12 @@
 const db = require('../config/db');
 
-// 1. Obtener todos los barberos junto con sus publicaciones de cortes (Antes/Después)
-const obtenerBarberos = async (req, res) => {
+const listarBarberos = async (res, incluirInactivos) => {
     try {
-        const [barberos] = await db.query('SELECT * FROM barberos');
+        const [barberos] = await db.query(
+            incluirInactivos
+                ? 'SELECT * FROM barberos'
+                : `SELECT * FROM barberos WHERE estado = 'Activo'`
+        );
 
         const barberosCompletos = await Promise.all(
             barberos.map(async (barbero) => {
@@ -36,6 +39,9 @@ const obtenerBarberos = async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 };
+
+const obtenerBarberos = async (req, res) => listarBarberos(res, false);
+const obtenerBarberosAdmin = async (req, res) => listarBarberos(res, true);
 
 // 2. Crear un nuevo barbero
 const crearBarbero = async (req, res) => {
@@ -75,11 +81,22 @@ const actualizarBarbero = async (req, res) => {
 
 // 4. Cambiar estado (Activo / Inactivo)
 const cambiarEstadoBarbero = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { estado } = req.body;
+    const { estado } = req.body || {};
+    if (estado !== 'Activo' && estado !== 'Inactivo') {
+        return res.status(400).json({ error: 'El estado debe ser Activo o Inactivo' });
+    }
 
-        await db.query('UPDATE barberos SET estado = ? WHERE id = ?', [estado, id]);
+    try {
+        const [result] = await db.query(
+            'UPDATE barberos SET estado = ? WHERE id = ?',
+            [estado, req.params.id]
+        );
+        if (result.affectedRows === 0) {
+            const [rows] = await db.query('SELECT id FROM barberos WHERE id = ?', [req.params.id]);
+            if (rows.length === 0) {
+                return res.status(404).json({ error: 'Barbero no encontrado' });
+            }
+        }
 
         res.json({ mensaje: 'Estado actualizado correctamente' });
     } catch (error) {
@@ -109,6 +126,7 @@ const agregarCorteBarbero = async (req, res) => {
 
 module.exports = {
     obtenerBarberos,
+    obtenerBarberosAdmin,
     crearBarbero,
     actualizarBarbero,
     cambiarEstadoBarbero,
