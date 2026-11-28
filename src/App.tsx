@@ -10,12 +10,18 @@ import { LoginAdmin } from './pages/LoginAdmin';
 import { crearCita, guardarCita, obtenerCitas, type NuevaCita } from './services/citasApi';
 import type { Cita } from './types';
 
+const convertirFechaCitaAISO = (fecha: string) => {
+  const [dia, mes, anio] = fecha.split('/');
+  return dia && mes && anio ? `${anio}-${mes}-${dia}` : '';
+};
+
 export function App() {
   const [sesionActiva, setSesionActiva] = useState(false);
   const [verificandoSesion, setVerificandoSesion] = useState(true);
   const [paginaActual, setPaginaActual] = useState<string>('panel');
   const [errorCitas, setErrorCitas] = useState('');
   const [citasCargadas, setCitasCargadas] = useState(false);
+  const [fechaFiltroCitas, setFechaFiltroCitas] = useState('');
   const [solicitudCita, setSolicitudCita] = useState<{ id: string | null; token: number }>({
     id: null,
     token: 0,
@@ -77,7 +83,7 @@ export function App() {
     return () => {
       cancelado = true;
     };
-  }, [sesionActiva]);
+  }, [sesionActiva, paginaActual]);
 
   const handleActualizarCita = async (citaActualizada: Cita) => {
     await guardarCita(citaActualizada);
@@ -104,6 +110,10 @@ export function App() {
   };
 
   const irACitas = (citaId?: string) => {
+    if (citaId) {
+      const cita = citas.find((item) => item.id === citaId);
+      if (cita) setFechaFiltroCitas(convertirFechaCitaAISO(cita.fecha));
+    }
     setPaginaActual('citas');
     setSolicitudCita((solicitud) => ({ id: citaId ?? null, token: solicitud.token + 1 }));
   };
@@ -148,12 +158,14 @@ export function App() {
           ) : (
             <>
               {paginaActual === 'panel' && (
-                <Panel citas={citas} irACitas={() => setPaginaActual('citas')} />
+                <Panel citas={citas} irACitas={() => irACitas()} />
               )}
               {paginaActual === 'citas' && (
                 <Citas
                   key={solicitudCita.token}
                   citas={citas}
+                  filtroFecha={fechaFiltroCitas}
+                  onCambiarFiltroFecha={setFechaFiltroCitas}
                   onActualizarCita={handleActualizarCita}
                   onCrearCita={handleCrearCita}
                   citaIdInicial={solicitudCita.id}

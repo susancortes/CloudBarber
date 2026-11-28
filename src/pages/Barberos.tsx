@@ -129,6 +129,43 @@ export const Barberos: React.FC = () => {
     );
   };
 
+  const handleActualizarCorte = async (
+    idBarbero: string,
+    idPublicacion: string,
+    publicacion: Omit<PublicacionCorte, 'id' | 'fecha'>,
+  ) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/barberos/${idBarbero}/cortes/${idPublicacion}`,
+      {
+        method: 'PUT',
+        headers: obtenerHeadersAutenticados(),
+        body: JSON.stringify({
+          tituloCorte: publicacion.tituloCorte,
+          descripcion: publicacion.descripcion,
+          fotoAntes: publicacion.fotoAntes,
+          fotoDespues: publicacion.fotoDespues,
+        }),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`No se pudo actualizar la publicación (${response.status}).`);
+    }
+
+    setBarberos((prev) =>
+      prev.map((barbero) =>
+        barbero.id === idBarbero
+          ? {
+              ...barbero,
+              historialCortes: barbero.historialCortes.map((corte) =>
+                corte.id === idPublicacion ? { ...corte, ...publicacion } : corte
+              ),
+            }
+          : barbero
+      )
+    );
+  };
+
   const barberosOrdenados = [...barberos].sort((a, b) => {
     if (a.estado === 'Activo' && b.estado === 'Inactivo') return -1;
     if (a.estado === 'Inactivo' && b.estado === 'Activo') return 1;
@@ -187,6 +224,7 @@ export const Barberos: React.FC = () => {
             onEditar={handleAbrirEditar}
             onCambiarEstado={handleCambiarEstado}
             onAgregarCorte={handleAgregarCorte}
+            onActualizarCorte={handleActualizarCorte}
           />
         ))}
       </div>

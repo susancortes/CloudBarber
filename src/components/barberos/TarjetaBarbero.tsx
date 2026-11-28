@@ -8,6 +8,11 @@ interface TarjetaBarberoProps {
   onEditar: (barbero: Barbero) => void;
   onCambiarEstado: (id: string) => void;
   onAgregarCorte: (idBarbero: string, publicacion: Omit<PublicacionCorte, 'id'>) => Promise<void> | void;
+  onActualizarCorte: (
+    idBarbero: string,
+    idPublicacion: string,
+    publicacion: Omit<PublicacionCorte, 'id' | 'fecha'>,
+  ) => Promise<void> | void;
 }
 
 export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
@@ -15,8 +20,10 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
   onEditar,
   onCambiarEstado,
   onAgregarCorte,
+  onActualizarCorte,
 }) => {
   const [modalCorteAbierto, setModalCorteAbierto] = useState(false);
+  const [publicacionAEditar, setPublicacionAEditar] = useState<PublicacionCorte | null>(null);
   const [tituloCorte, setTituloCorte] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [fotoAntes, setFotoAntes] = useState('');
@@ -28,19 +35,49 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
 
   const activo = barbero.estado === 'Activo';
 
+  const abrirFormularioNuevaPublicacion = () => {
+    setPublicacionAEditar(null);
+    setTituloCorte('');
+    setDescripcion('');
+    setFotoAntes('');
+    setFotoDespues('');
+    setArchivoFotoAntes(null);
+    setArchivoFotoDespues(null);
+    setErrorPublicacion(null);
+    setModalCorteAbierto(true);
+  };
+
+  const abrirFormularioEdicion = (publicacion: PublicacionCorte) => {
+    setPublicacionAEditar(publicacion);
+    setTituloCorte(publicacion.tituloCorte);
+    setDescripcion(publicacion.descripcion);
+    setFotoAntes(publicacion.fotoAntes ?? '');
+    setFotoDespues(publicacion.fotoDespues);
+    setArchivoFotoAntes(null);
+    setArchivoFotoDespues(null);
+    setErrorPublicacion(null);
+    setModalCorteAbierto(true);
+  };
+
   const handleSubmitCorte = async (e: React.FormEvent) => {
     e.preventDefault();
-    if ((!fotoDespues && !archivoFotoDespues) || !tituloCorte) return;
+    if ((!fotoDespues && !archivoFotoDespues) || !tituloCorte.trim()) return;
 
     setGuardandoPublicacion(true);
     setErrorPublicacion(null);
     try {
-      await onAgregarCorte(barbero.id, {
-        tituloCorte,
-        descripcion,
+      const datosPublicacion = {
+        tituloCorte: tituloCorte.trim(),
+        descripcion: descripcion.trim(),
         fotoAntes: archivoFotoAntes ? await subirImagenLocal(archivoFotoAntes) : fotoAntes,
         fotoDespues: archivoFotoDespues ? await subirImagenLocal(archivoFotoDespues) : fotoDespues,
-      });
+      };
+
+      if (publicacionAEditar) {
+        await onActualizarCorte(barbero.id, publicacionAEditar.id, datosPublicacion);
+      } else {
+        await onAgregarCorte(barbero.id, datosPublicacion);
+      }
 
       setTituloCorte('');
       setDescripcion('');
@@ -48,6 +85,7 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
       setFotoDespues('');
       setArchivoFotoAntes(null);
       setArchivoFotoDespues(null);
+      setPublicacionAEditar(null);
       setModalCorteAbierto(false);
     } catch (error) {
       setErrorPublicacion(
@@ -80,7 +118,7 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
         </div>
 
         <button
-          onClick={() => setModalCorteAbierto(true)}
+          onClick={abrirFormularioNuevaPublicacion}
           className="mt-auto flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#D9D9D9] py-2.5 text-xs font-bold text-[#161B2C] shadow-md shadow-black/15 transition hover:bg-[#D9D9D9]/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9D9D9]"
         >
           <span>📸 + Subir Antes / Después</span>
@@ -119,11 +157,20 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
           <div className="grid max-h-[34rem] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 2xl:grid-cols-3">
             {barbero.historialCortes.map((pub) => (
               <div key={pub.id} className="rounded-xl border border-[#272F4A]/80 bg-[#161B2C]/75 p-3 shadow-md shadow-black/10 transition-colors hover:border-[#D9D9D9]/25">
-                <div className="flex justify-between items-center mb-2">
-                  <h5 className="text-sm font-bold text-[#D9D9D9]">{pub.tituloCorte}</h5>
-                  <span className="text-[10px] text-[#D9D9D9]/50">
-                    {pub.fecha ? new Date(pub.fecha).toLocaleDateString() : 'Reciente'}
-                  </span>
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <div>
+                    <h5 className="text-sm font-bold text-[#D9D9D9]">{pub.tituloCorte}</h5>
+                    <span className="text-[10px] text-[#D9D9D9]/50">
+                      {pub.fecha ? new Date(pub.fecha).toLocaleDateString() : 'Reciente'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => abrirFormularioEdicion(pub)}
+                    className="shrink-0 rounded-lg border border-[#272F4A] bg-[#272F4A]/35 px-2 py-1 text-[10px] font-medium text-[#D9D9D9]/80 transition-colors hover:bg-[#272F4A]/75"
+                  >
+                    Editar
+                  </button>
                 </div>
                 {pub.descripcion && (
                   <p className="mb-3 text-xs leading-relaxed text-[#D9D9D9]/65">{pub.descripcion}</p>
@@ -148,12 +195,14 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
         )}
       </div>
 
-      {/* Modal interno para subir publicación */}
+      {/* Modal interno para crear o editar una publicación */}
       {modalCorteAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-[#272F4A] bg-[#161B2C] p-6 shadow-2xl">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold text-[#D9D9D9]">Nueva Publicación (Antes / Después)</h3>
+              <h3 className="text-lg font-bold text-[#D9D9D9]">
+                {publicacionAEditar ? 'Editar publicación' : 'Nueva publicación (Antes / Después)'}
+              </h3>
               <button onClick={() => setModalCorteAbierto(false)} className="text-[#D9D9D9]/60 hover:text-[#D9D9D9]">✕</button>
             </div>
 
@@ -163,6 +212,7 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
                 <input
                   type="text"
                   required
+                  maxLength={100}
                   placeholder="Ej. Fade Bajo con Textura"
                   value={tituloCorte}
                   onChange={(e) => setTituloCorte(e.target.value)}
@@ -246,7 +296,11 @@ export const TarjetaBarbero: React.FC<TarjetaBarberoProps> = ({
                   disabled={guardandoPublicacion}
                   className="rounded-xl bg-[#D9D9D9] px-4 py-2 text-xs font-bold text-[#161B2C] shadow-lg transition-colors hover:bg-[#D9D9D9]/85"
                 >
-                  {guardandoPublicacion ? 'Guardando…' : 'Publicar en Portafolio'}
+                  {guardandoPublicacion
+                    ? 'Guardando…'
+                    : publicacionAEditar
+                      ? 'Guardar cambios'
+                      : 'Publicar en Portafolio'}
                 </button>
               </div>
             </form>

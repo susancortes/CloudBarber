@@ -3,6 +3,8 @@ import type { Barbero } from '../../types';
 import { subirImagenLocal } from '../../services/api';
 import { SelectorImagenLocal } from '../common/SelectorImagenLocal';
 
+const rolesBarbero = ['Barbero junior', 'Barbero', 'Barbero sénior'] as const;
+
 interface PropsModalBarbero {
   onClose: () => void;
   onGuardar: (barbero: Barbero) => Promise<void> | void;
@@ -76,8 +78,9 @@ export const ModalBarbero: React.FC<PropsModalBarbero> = ({
               onChange={(e) => setRol(e.target.value)}
               className="w-full rounded-lg border border-[#272F4A] bg-[#272F4A]/35 p-2.5 text-[#D9D9D9] focus:border-[#D9D9D9]/60 focus:outline-none"
             >
-              <option value="Barbero">Barbero</option>
-              <option value="Barbero sénior">Barbero sénior</option>
+              {rolesBarbero.map((opcion) => (
+                <option key={opcion} value={opcion}>{opcion}</option>
+              ))}
             </select>
           </div>
 

@@ -124,6 +124,53 @@ const agregarCorteBarbero = async (req, res) => {
     }
 };
 
+const actualizarCorteBarbero = async (req, res) => {
+    const publicacion = req.body || {};
+    if (
+        !/^\d+$/.test(req.params.id) ||
+        !/^\d+$/.test(req.params.idCorte) ||
+        typeof publicacion.tituloCorte !== 'string' ||
+        !publicacion.tituloCorte.trim() ||
+        publicacion.tituloCorte.trim().length > 100 ||
+        typeof publicacion.descripcion !== 'string' ||
+        (publicacion.fotoAntes != null && typeof publicacion.fotoAntes !== 'string') ||
+        typeof publicacion.fotoDespues !== 'string' ||
+        !publicacion.fotoDespues.trim()
+    ) {
+        return res.status(400).json({ error: 'Los datos de la publicación no son válidos' });
+    }
+
+    try {
+        const [result] = await db.query(
+            `UPDATE barbero_cortes
+             SET titulo_corte = ?, descripcion = ?, foto_antes = ?, foto_despues = ?
+             WHERE id = ? AND barbero_id = ?`,
+            [
+                publicacion.tituloCorte.trim(),
+                publicacion.descripcion.trim(),
+                publicacion.fotoAntes?.trim() || null,
+                publicacion.fotoDespues.trim(),
+                req.params.idCorte,
+                req.params.id,
+            ]
+        );
+
+        if (result.affectedRows === 0) {
+            const [rows] = await db.query(
+                'SELECT id FROM barbero_cortes WHERE id = ? AND barbero_id = ?',
+                [req.params.idCorte, req.params.id]
+            );
+            if (rows.length === 0) {
+                return res.status(404).json({ error: 'No se encontró la publicación de ese barbero' });
+            }
+        }
+
+        res.json({ mensaje: 'Publicación actualizada correctamente' });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
 module.exports = {
     obtenerBarberos,
     obtenerBarberosAdmin,
@@ -131,4 +178,5 @@ module.exports = {
     actualizarBarbero,
     cambiarEstadoBarbero,
     agregarCorteBarbero,
+    actualizarCorteBarbero,
 };
