@@ -1,10 +1,12 @@
 import React from 'react';
+import { IconoMarcaAgua, type TipoIconoMarcaAgua } from '../common/IconoMarcaAgua';
 
 interface PropsTarjeta {
   titulo: string;
   valor: string | number;
   subtitulo: string;
   icono: string;
+  marcaAgua: TipoIconoMarcaAgua;
   onClick?: () => void;
   expanded?: boolean;
   controls?: string;
@@ -15,6 +17,7 @@ export const TarjetaMetrica: React.FC<PropsTarjeta> = ({
   valor,
   subtitulo,
   icono,
+  marcaAgua,
   onClick,
   expanded,
   controls,
@@ -27,7 +30,10 @@ export const TarjetaMetrica: React.FC<PropsTarjeta> = ({
 
   const contenido = (
     <>
-      <div aria-hidden="true" className="absolute -right-7 -top-8 h-24 w-24 rounded-full border-[12px] border-[#D9D9D9]/[0.04]" />
+      <IconoMarcaAgua
+        tipo={marcaAgua}
+        className="pointer-events-none absolute -bottom-5 right-2 h-24 w-24 text-[#D9D9D9]/[0.08]"
+      />
       <div className="relative mb-5 flex items-center justify-between text-[#D9D9D9]/65">
         <span className="text-sm font-medium">{titulo}</span>
         <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D9D9D9]/10 bg-[#161B2C]/50 text-lg">{icono}</span>

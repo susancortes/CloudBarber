@@ -66,6 +66,7 @@ export const Citas: React.FC<PropsCitas> = ({
         etiqueta="AGENDA"
         titulo="Gestión de Citas"
         descripcion="Consulta y administra las reservas de la barbería. Sin fecha seleccionada, se muestran todas."
+        icono="citas"
         accion={
           <button
             type="button"

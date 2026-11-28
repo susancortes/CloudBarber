@@ -171,6 +171,7 @@ export const Servicios: React.FC = () => {
         etiqueta="CATÁLOGO"
         titulo="Servicios"
         descripcion="Administra los cortes, tratamientos y precios de tu barbería."
+        icono="servicios"
         accion={
           <button
             onClick={() => {

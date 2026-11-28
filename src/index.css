@@ -14,3 +14,33 @@
   background: #272F4A;
   color: #D9D9D9;
 }
+
+.login-background-pan {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 45%;
+  opacity: 0.58;
+  filter: saturate(0.75);
+  animation: login-background-pan 42s ease-in-out infinite alternate;
+}
+
+@keyframes login-background-pan {
+  from {
+    transform: translate3d(-1.5%, 0, 0) scale(1.04);
+  }
+
+  to {
+    transform: translate3d(1.5%, 0, 0) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-background-pan {
+    animation: none;
+    transform: scale(1.04);
+  }
+}

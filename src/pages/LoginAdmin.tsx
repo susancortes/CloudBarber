@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import fondoBarber from '../assets/fondoBarber.jpg';
+import { IconoMarcaAgua } from '../components/common/IconoMarcaAgua';
 
 interface LoginAdminProps {
   onLoginExitoso: () => void;
@@ -41,9 +43,25 @@ export const LoginAdmin: React.FC<LoginAdminProps> = ({ onLoginExitoso }) => {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,rgba(39,47,74,0.65),transparent_55%),#161B2C] p-4">
-      <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full border-[40px] border-[#D9D9D9]/[0.025]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-36 -right-20 h-96 w-96 rounded-full border-[48px] border-[#272F4A]/30" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#272F4A] p-4">
+      <img
+        src={fondoBarber}
+        alt=""
+        aria-hidden="true"
+        className="login-background-pan pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(22,27,44,0.76)_0%,rgba(39,47,74,0.55)_52%,rgba(22,27,44,0.78)_100%)]"
+      />
+      <IconoMarcaAgua
+        tipo="servicios"
+        className="pointer-events-none absolute -left-12 top-1/4 h-72 w-72 -rotate-12 text-[#D9D9D9]/[0.08]"
+      />
+      <IconoMarcaAgua
+        tipo="barberia"
+        className="pointer-events-none absolute -bottom-16 -right-10 h-80 w-80 rotate-12 text-[#D9D9D9]/[0.08]"
+      />
       <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[#272F4A] bg-[#161B2C]/95 shadow-2xl shadow-black/30">
         <div className="border-b border-[#272F4A] bg-[linear-gradient(115deg,#272F4A_0%,#161B2C_100%)] px-6 py-7">
           <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-[#D9D9D9]/20 bg-[#161B2C]/60 text-xl text-[#D9D9D9] shadow-inner">

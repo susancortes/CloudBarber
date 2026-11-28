@@ -181,6 +181,7 @@ export const Barberos: React.FC = () => {
         etiqueta="GESTIÓN DEL EQUIPO"
         titulo="Equipo de Barberos"
         descripcion="Administra los perfiles, la disponibilidad y el portafolio de tu equipo."
+        icono="barberos"
         accion={
           <button
             onClick={handleAbrirCrear}

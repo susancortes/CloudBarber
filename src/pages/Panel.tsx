@@ -43,6 +43,7 @@ export const Panel: React.FC<PropsPanel> = ({ citas, irACitas }) => {
         etiqueta="VISTA GENERAL"
         titulo="Panel de Control"
         descripcion="Resumen de la actividad de tu barbería."
+        icono="panel"
         accion={
           <span className="w-fit rounded-lg border border-[#D9D9D9]/15 bg-[#161B2C]/50 px-3 py-2 text-xs text-[#D9D9D9]/70">
             {fechaFormateadaCapitalizada}
@@ -57,18 +58,21 @@ export const Panel: React.FC<PropsPanel> = ({ citas, irACitas }) => {
           valor={citasHoy.length}
           subtitulo={`${confirmadasHoy} confirmadas · ${realizadasHoy} realizadas`}
           icono="📅"
+          marcaAgua="citas"
         />
         <TarjetaMetrica
           titulo="Pendientes"
           valor={pendientesHoy}
           subtitulo="Reservas por confirmar"
           icono="⏱️"
+          marcaAgua="reloj"
         />
         <TarjetaMetrica
           titulo="Ingresos del día"
           valor={`$${ingresosDia}.00 MXN`}
           subtitulo={`$${ingresosPrevistos}.00 MXN previstos en reservas`}
           icono="💳"
+          marcaAgua="ingresos"
           onClick={() => setMostrarDetalleIngresos((mostrar) => !mostrar)}
           expanded={mostrarDetalleIngresos}
           controls="detalle-ingresos"

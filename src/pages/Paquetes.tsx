@@ -207,6 +207,7 @@ export const Paquetes: React.FC = () => {
         etiqueta="CATÁLOGO"
         titulo="Paquetes"
         descripcion="Combina servicios y administra ofertas especiales para tus clientes."
+        icono="paquetes"
         accion={
           <button
             onClick={() => {
