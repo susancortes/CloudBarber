@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { TarjetaMetrica } from '../components/panel/TarjetaMetrica';
 import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import type { Cita } from '../types';
@@ -9,16 +9,16 @@ interface PropsPanel {
 }
 
 export const Panel: React.FC<PropsPanel> = ({ citas, irACitas }) => {
+  const [mostrarDetalleIngresos, setMostrarDetalleIngresos] = useState(false);
+
   // Filtrar citas del día (ej. 17/10/2026)
   const citasHoy = citas.filter((c) => c.fecha === '17/10/2026');
   const confirmadasHoy = citasHoy.filter((c) => c.estado === 'Confirmada').length;
   const realizadasHoy = citasHoy.filter((c) => c.estado === 'Realizada').length;
   const pendientesHoy = citasHoy.filter((c) => c.estado === 'Pendiente').length;
 
-  // Calcular ingresos del día sumando las citas marcadas como 'Realizada' o pagadas
-  const ingresosDia = citasHoy
-    .filter((c) => c.estado === 'Realizada' || c.pagado)
-    .reduce((acc, curr) => acc + curr.precioTotal, 0);
+  const serviciosPagados = citasHoy.filter((c) => c.pagado);
+  const ingresosDia = serviciosPagados.reduce((acc, curr) => acc + curr.precioTotal, 0);
 
   const ingresosPrevistos = citasHoy
     .filter((c) => c.estado !== 'Cancelada')
@@ -56,8 +56,69 @@ export const Panel: React.FC<PropsPanel> = ({ citas, irACitas }) => {
           valor={`$${ingresosDia}.00 MXN`}
           subtitulo={`$${ingresosPrevistos}.00 MXN previstos en reservas`}
           icono="💳"
+          onClick={() => setMostrarDetalleIngresos((mostrar) => !mostrar)}
+          expanded={mostrarDetalleIngresos}
+          controls="detalle-ingresos"
         />
       </div>
+
+      {mostrarDetalleIngresos && (
+        <section
+          id="detalle-ingresos"
+          aria-labelledby="titulo-detalle-ingresos"
+          className="overflow-hidden rounded-2xl border border-[#272F4A] bg-[#161B2C]/80 shadow-lg"
+        >
+          <div className="flex flex-col gap-2 border-b border-[#272F4A] bg-[#272F4A]/20 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div>
+              <h2 id="titulo-detalle-ingresos" className="text-sm font-semibold text-[#D9D9D9]">
+                Detalle de ingresos
+              </h2>
+              <p className="text-xs text-[#D9D9D9]/55">
+                {serviciosPagados.length} {serviciosPagados.length === 1 ? 'servicio pagado' : 'servicios pagados'} hoy
+              </p>
+            </div>
+            <p className="text-sm font-bold text-emerald-400">${ingresosDia}.00 MXN</p>
+          </div>
+
+          {serviciosPagados.length === 0 ? (
+            <p className="px-6 py-8 text-center text-sm text-[#D9D9D9]/55">
+              Aún no hay servicios pagados hoy.
+            </p>
+          ) : (
+            <ul className="divide-y divide-[#272F4A]/60">
+              {serviciosPagados.map((cita) => (
+                <li
+                  key={cita.id}
+                  className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#D9D9D9]">
+                      {cita.servicioOpaquete}
+                    </p>
+                    <p className="mt-1 text-xs text-[#D9D9D9]/70">
+                      <span className="font-medium text-[#D9D9D9]/55">Cliente:</span> {cita.cliente}
+                    </p>
+                    <p className="mt-1 text-xs text-[#D9D9D9]/70">
+                      <span className="font-medium text-[#D9D9D9]/55">Barbero:</span> {cita.barberoAsignado}
+                    </p>
+                    <p className="mt-1 text-[11px] text-[#D9D9D9]/50">
+                      {cita.hora} · Método de pago: {cita.metodoPago ?? 'No registrado'}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-1">
+                    <span className="text-sm font-bold text-[#D9D9D9]">
+                      ${cita.precioTotal}.00 MXN
+                    </span>
+                    <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">
+                      Pagado
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* Sección Agenda del Día (Sin checkboxes molestos) */}
       <div className="overflow-hidden rounded-2xl border border-[#272F4A] bg-[#161B2C]/80 shadow-xl">

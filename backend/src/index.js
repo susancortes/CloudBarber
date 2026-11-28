@@ -5,6 +5,9 @@ require('dotenv').config();
 const serviciosRoutes = require('./routes/serviciosRoutes');
 const paquetesRoutes = require('./routes/paquetesRoutes');
 const barberosRoutes = require('./routes/barberosRoutes');
+const authRoutes = require('./routes/authRoutes');
+const citasRoutes = require('./routes/citasRoutes');
+
 
 const app = express();
 
@@ -14,6 +17,8 @@ app.use(express.json());
 app.use('/api/servicios', serviciosRoutes);
 app.use('/api/paquetes', paquetesRoutes);
 app.use('/api/barberos', barberosRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/citas', citasRoutes);
 
 // Rutas de prueba
 app.get('/', (req, res) => {

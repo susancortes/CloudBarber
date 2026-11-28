@@ -6,23 +6,35 @@ import type { Cita } from '../types';
 
 interface PropsCitas {
   citas: Cita[];
-  onActualizarCita: (cita: Cita) => void;
+  onActualizarCita: (cita: Cita) => Promise<void>;
+  citaIdInicial?: string | null;
 }
 
-export const Citas: React.FC<PropsCitas> = ({ citas, onActualizarCita }) => {
-  const [filtroFecha, setFiltroFecha] = useState('2026-10-17');
+const convertirFechaAISO = (fechaStr: string) => {
+  const partes = fechaStr.split('/');
+  if (partes.length === 3) {
+    return `${partes[2]}-${partes[1]}-${partes[0]}`;
+  }
+  return '';
+};
+
+export const Citas: React.FC<PropsCitas> = ({
+  citas,
+  onActualizarCita,
+  citaIdInicial,
+}) => {
+  const citaInicial = citaIdInicial
+    ? citas.find((cita) => cita.id === citaIdInicial)
+    : undefined;
+  const [filtroFecha, setFiltroFecha] = useState(() =>
+    citaInicial ? convertirFechaAISO(citaInicial.fecha) : '2026-10-17',
+  );
   const [filtroBarbero, setFiltroBarbero] = useState('todos');
   const [filtroEstado, setFiltroEstado] = useState('todos');
 
-  const [citaSeleccionada, setCitaSeleccionada] = useState<Cita | null>(null);
-
-  const convertirFechaAISO = (fechaStr: string) => {
-    const partes = fechaStr.split('/');
-    if (partes.length === 3) {
-      return `${partes[2]}-${partes[1]}-${partes[0]}`;
-    }
-    return '';
-  };
+  const [citaSeleccionada, setCitaSeleccionada] = useState<Cita | null>(
+    () => citaInicial ?? null,
+  );
 
   const citasFiltradas = citas.filter((cita) => {
     if (filtroFecha) {

@@ -4,23 +4,39 @@ import type { Cita, EstadoCita, MetodoPago } from '../../types';
 interface PropsModal {
   cita: Cita;
   onClose: () => void;
-  onGuardar: (citaActualizada: Cita) => void;
+  onGuardar: (citaActualizada: Cita) => Promise<void>;
 }
 
 export const ModalDetalleCita: React.FC<PropsModal> = ({ cita, onClose, onGuardar }) => {
-  const [metodoPago, setMetodoPago] = useState<MetodoPago>(cita.metodoPago || 'Efectivo');
+  const [metodoPago, setMetodoPago] = useState<MetodoPago | ''>(cita.metodoPago ?? '');
   const [estado, setEstado] = useState<EstadoCita>(cita.estado);
+  const [guardando, setGuardando] = useState(false);
+  const [errorGuardar, setErrorGuardar] = useState('');
 
-  const handleGuardarCambios = (nuevoEstado?: EstadoCita) => {
+  const handleGuardarCambios = async (nuevoEstado?: EstadoCita) => {
     const estadoFinal = nuevoEstado || estado;
     const actualizada: Cita = {
       ...cita,
       estado: estadoFinal,
-      metodoPago,
-      pagado: estadoFinal === 'Realizada' ? true : cita.pagado,
+      metodoPago: metodoPago || undefined,
+      pagado:
+        cita.pagado ||
+        estadoFinal === 'Realizada' ||
+        (estadoFinal !== 'Cancelada' && metodoPago !== ''),
     };
-    onGuardar(actualizada);
-    onClose();
+
+    setGuardando(true);
+    setErrorGuardar('');
+    try {
+      await onGuardar(actualizada);
+      onClose();
+    } catch (error) {
+      setErrorGuardar(
+        error instanceof Error ? error.message : 'No se pudo guardar la cita.',
+      );
+    } finally {
+      setGuardando(false);
+    }
   };
 
   return (
@@ -89,28 +105,43 @@ export const ModalDetalleCita: React.FC<PropsModal> = ({ cita, onClose, onGuarda
                 </label>
               ))}
             </div>
+            <p className="mt-2 text-[11px] text-[#D9D9D9]/50">
+              Al elegir un método y guardar, la cita quedará registrada como pagada.
+            </p>
           </div>
+
+          {errorGuardar && (
+            <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+              {errorGuardar}
+            </p>
+          )}
         </div>
 
         <div className="flex justify-between border-t border-[#272F4A] bg-[#272F4A]/20 px-6 py-4">
           <button
-            onClick={() => handleGuardarCambios('Cancelada')}
+            type="button"
+            disabled={guardando}
+            onClick={() => void handleGuardarCambios('Cancelada')}
             className="rounded-lg border border-red-500/30 px-4 py-2 text-sm font-medium text-red-400 hover:bg-red-500/10"
           >
             Cancelar cita
           </button>
           <div className="flex gap-3">
             <button
+              type="button"
+              disabled={guardando}
               onClick={onClose}
               className="rounded-lg border border-[#272F4A] px-4 py-2 text-sm font-medium text-[#D9D9D9]/75 hover:bg-[#272F4A]/50"
             >
               Cerrar
             </button>
             <button
-              onClick={() => handleGuardarCambios()}
-              className="rounded-lg bg-[#D9D9D9] px-4 py-2 text-sm font-bold text-[#161B2C] hover:bg-[#D9D9D9]/85"
+              type="button"
+              disabled={guardando}
+              onClick={() => void handleGuardarCambios()}
+              className="rounded-lg bg-[#D9D9D9] px-4 py-2 text-sm font-bold text-[#161B2C] hover:bg-[#D9D9D9]/85 disabled:cursor-wait disabled:opacity-60"
             >
-              Guardar cambios
+              {guardando ? 'Guardando...' : 'Guardar cambios'}
             </button>
           </div>
         </div>

@@ -7,12 +7,13 @@ const {
     actualizarEstadoServicio,
     eliminarServicio
 } = require('../controllers/serviciosController');
+const { verificarToken } = require('../middlewares/authMiddleware');
 
 // Definir endpoints
 router.get('/', obtenerServicios);
-router.post('/', crearServicio);
-router.put('/:id', actualizarServicio);
-router.patch('/:id/estado', actualizarEstadoServicio);
-router.delete('/:id', eliminarServicio);
+router.post('/', verificarToken, crearServicio);
+router.put('/:id', verificarToken, actualizarServicio);
+router.patch('/:id/estado', verificarToken, actualizarEstadoServicio);
+router.delete('/:id', verificarToken, eliminarServicio);
 
 module.exports = router;

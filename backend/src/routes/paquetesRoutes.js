@@ -6,10 +6,11 @@ const {
     actualizarPaquete,
     eliminarPaquete
 } = require('../controllers/paquetesController');
+const { verificarToken } = require('../middlewares/authMiddleware');
 
 router.get('/', obtenerPaquetes);
-router.post('/', crearPaquete);
-router.put('/:id', actualizarPaquete);
-router.delete('/:id', eliminarPaquete);
+router.post('/', verificarToken, crearPaquete);
+router.put('/:id', verificarToken, actualizarPaquete);
+router.delete('/:id', verificarToken, eliminarPaquete);
 
 module.exports = router;

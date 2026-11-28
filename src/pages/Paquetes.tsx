@@ -3,6 +3,7 @@ import { ModalConfirmacion } from '../components/common/ModalConfirmacion';
 import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import { ModalPaquete } from '../components/servicios/ModalPaquete';
 import type { Paquete } from '../types';
+import { obtenerHeadersAutenticados } from '../services/api';
 
 interface ServicioApi {
   id: string | number;
@@ -119,7 +120,7 @@ export const Paquetes: React.FC = () => {
         : 'http://localhost:4000/api/paquetes',
       {
         method: paqueteAEditar ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: obtenerHeadersAutenticados(),
         body: JSON.stringify({
           nombre_paquete: paquete.nombrePaquete,
           descripcion: paquete.descripcion,
@@ -166,6 +167,7 @@ export const Paquetes: React.FC = () => {
     try {
       const response = await fetch(`http://localhost:4000/api/paquetes/${paqueteAEliminar.id}`, {
         method: 'DELETE',
+        headers: obtenerHeadersAutenticados(false),
       });
       if (!response.ok) {
         throw new Error(`No se pudo eliminar el paquete (${response.status}).`);

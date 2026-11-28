@@ -28,7 +28,7 @@ export const BarraLateral: React.FC<PropsBarraLateral> = ({ paginaActual, setPag
             <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D9D9D9]/30 bg-[#272F4A]/50 font-bold text-[#D9D9D9]">
               ✂
             </div>
-            <span className="font-semibold tracking-wide text-[#D9D9D9]">BARBERÍA Admin</span>
+            <span className="font-semibold tracking-wide text-[#D9D9D9]">CloudBarber</span>
           </div>
           <button
             type="button"
@@ -64,13 +64,13 @@ export const BarraLateral: React.FC<PropsBarraLateral> = ({ paginaActual, setPag
         )}
       </div>
 
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-[#272F4A] bg-[#161B2C]/95 p-4 text-[#D9D9D9] lg:flex lg:min-h-screen">
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-[#272F4A] bg-[#161B2C]/95 p-4 text-[#D9D9D9] lg:sticky lg:top-0 lg:flex lg:h-screen lg:self-start">
         <div>
           <div className="mb-6 flex items-center gap-3 border-b border-[#272F4A] px-3 py-4">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#D9D9D9]/30 bg-[#272F4A]/50 font-bold text-[#D9D9D9]">
               ✂
             </div>
-            <span className="font-semibold tracking-wide text-[#D9D9D9]">BARBERÍA Admin</span>
+            <span className="font-semibold tracking-wide text-[#D9D9D9]">CloudBarber</span>
           </div>
 
           <nav className="space-y-1">

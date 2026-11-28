@@ -3,6 +3,7 @@ import { ModalConfirmacion } from '../components/common/ModalConfirmacion';
 import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import { ModalServicio } from '../components/servicios/ModalServicio';
 import type { Servicio } from '../types';
+import { obtenerHeadersAutenticados } from '../services/api';
 
 interface ServicioApi {
   id: string | number;
@@ -78,7 +79,7 @@ export const Servicios: React.FC = () => {
         : 'http://localhost:4000/api/servicios',
       {
         method: servicioAEditar ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: obtenerHeadersAutenticados(),
         body: JSON.stringify({
           nombre_servicio: servicio.nombreServicio,
           descripcion: servicio.descripcion,
@@ -120,7 +121,7 @@ export const Servicios: React.FC = () => {
     try {
       const response = await fetch(`http://localhost:4000/api/servicios/${id}/estado`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: obtenerHeadersAutenticados(),
         body: JSON.stringify({ estado: nuevoEstado }),
       });
 
@@ -144,6 +145,7 @@ export const Servicios: React.FC = () => {
     try {
       const response = await fetch(`http://localhost:4000/api/servicios/${servicioAEliminar.id}`, {
         method: 'DELETE',
+        headers: obtenerHeadersAutenticados(false),
       });
       if (!response.ok) {
         throw new Error(`No se pudo eliminar el servicio (${response.status}).`);

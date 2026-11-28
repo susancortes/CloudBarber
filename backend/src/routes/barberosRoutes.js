@@ -7,11 +7,12 @@ const {
     cambiarEstadoBarbero,
     agregarCorteBarbero,
 } = require('../controllers/barberosController');
+const { verificarToken } = require('../middlewares/authMiddleware');
 
 router.get('/', obtenerBarberos);
-router.post('/', crearBarbero);
-router.put('/:id', actualizarBarbero);
-router.patch('/:id/estado', cambiarEstadoBarbero);
-router.post('/:id/cortes', agregarCorteBarbero); // Endpoint para guardar el Antes/Después con título y descripción
+router.post('/', verificarToken, crearBarbero);
+router.put('/:id', verificarToken, actualizarBarbero);
+router.patch('/:id/estado', verificarToken, cambiarEstadoBarbero);
+router.post('/:id/cortes', verificarToken, agregarCorteBarbero);
 
 module.exports = router;

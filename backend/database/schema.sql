@@ -2,6 +2,17 @@
 CREATE DATABASE IF NOT EXISTS cloudbarber_db;
 USE cloudbarber_db;
 
+-- 0. Tabla de Administradores
+CREATE TABLE IF NOT EXISTS administradores (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    correo VARCHAR(120) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    rol VARCHAR(30) DEFAULT 'admin',
+    activo BOOLEAN DEFAULT TRUE,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- 1. Tabla de Barberos
 CREATE TABLE IF NOT EXISTS barberos (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -87,7 +98,7 @@ CREATE TABLE IF NOT EXISTS paquete_servicios (
     FOREIGN KEY (servicio_id) REFERENCES servicios(id) ON DELETE CASCADE
 );
 
--- 4. Tabla de Catálogo de Estados de Cita (¡La idea pro!)
+-- 4. Tabla de Catálogo de Estados de Cita
 CREATE TABLE IF NOT EXISTS estados_cita (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre_estado VARCHAR(50) NOT NULL
@@ -118,3 +129,33 @@ CREATE TABLE IF NOT EXISTS citas (
     FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE SET NULL,
     FOREIGN KEY (estado_id) REFERENCES estados_cita(id)
 );
+
+SET @agregar_metodo_pago_cita = (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE citas ADD COLUMN metodo_pago ENUM(''Efectivo'', ''Tarjeta'', ''Transferencia'') NULL',
+        'SELECT 1'
+    )
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'citas'
+      AND COLUMN_NAME = 'metodo_pago'
+);
+PREPARE cita_metodo_pago_stmt FROM @agregar_metodo_pago_cita;
+EXECUTE cita_metodo_pago_stmt;
+DEALLOCATE PREPARE cita_metodo_pago_stmt;
+
+SET @agregar_pagado_cita = (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE citas ADD COLUMN pagado BOOLEAN DEFAULT FALSE',
+        'SELECT 1'
+    )
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'citas'
+      AND COLUMN_NAME = 'pagado'
+);
+PREPARE cita_pagado_stmt FROM @agregar_pagado_cita;
+EXECUTE cita_pagado_stmt;
+DEALLOCATE PREPARE cita_pagado_stmt;

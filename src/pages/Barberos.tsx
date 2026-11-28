@@ -3,6 +3,7 @@ import { TarjetaBarbero } from '../components/barberos/TarjetaBarbero';
 import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import { ModalBarbero } from '../components/barberos/ModalBarbero';
 import type { Barbero, PublicacionCorte } from '../types';
+import { obtenerHeadersAutenticados } from '../services/api';
 
 const obtenerBarberos = async (): Promise<Barbero[]> => {
   const response = await fetch('http://localhost:4000/api/barberos');
@@ -52,7 +53,7 @@ export const Barberos: React.FC = () => {
         : 'http://localhost:4000/api/barberos',
       {
         method: barberoAEditar ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: obtenerHeadersAutenticados(),
         body: JSON.stringify(barb),
       }
     );
@@ -83,7 +84,7 @@ export const Barberos: React.FC = () => {
   const handleAgregarCorte = async (idBarbero: string, publicacion: Omit<PublicacionCorte, 'id'>) => {
     const response = await fetch(`http://localhost:4000/api/barberos/${idBarbero}/cortes`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: obtenerHeadersAutenticados(),
       body: JSON.stringify({
         tituloCorte: publicacion.tituloCorte,
         descripcion: publicacion.descripcion,
