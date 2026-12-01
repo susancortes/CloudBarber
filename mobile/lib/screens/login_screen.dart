@@ -2,20 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../navigation/app_shell.dart';
+import '../services/api_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
   final _form = GlobalKey<FormState>();
+
   final _name = TextEditingController();
   final _age = TextEditingController();
   final _phone = TextEditingController();
-  final _code = TextEditingController();
-  bool _sent = false;
+  final _password = TextEditingController();
+
+  final ApiService _apiService = ApiService();
+
+  bool _registrando = false;
+  bool _cargando = false;
+  bool _ocultarPassword = true;
+
   static const _tabs = [
     (0, 'Inicio', Icons.home_outlined),
     (3, 'Barberos', Icons.people_outline),
@@ -25,36 +34,85 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _age, _phone, _code]) {
+    for (final c in [_name, _age, _phone, _password]) {
       c.dispose();
     }
+
     super.dispose();
   }
 
-  void _open({bool guest = false, int page = 0}) {
+  void _open({
+    bool guest = false,
+    int page = 0,
+    Map<String, dynamic>? sesion,
+  }) {
+    if (guest && _cargando) return;
+
     FocusScope.of(context).unfocus();
+
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => CloudBarberHome(
-          phone: guest ? 'Invitado' : '+52 ${_phone.text}',
-          customerName: guest ? '' : _name.text.trim(),
+          phone: guest
+              ? 'Invitado'
+              : '+52 ${sesion!['cliente']['telefono']}',
+          customerName: guest
+              ? ''
+              : sesion!['cliente']['nombre'],
+          token: guest ? null : sesion!['token'],
           initialPage: page,
         ),
       ),
     );
   }
 
-  void _continue() {
-    if (!_form.currentState!.validate()) return;
+  Future<void> _continue() async {
+    if (_cargando) return;
+
+    if (_form.currentState?.validate() != true) return;
+
     FocusScope.of(context).unfocus();
-    if (!_sent) {
-      setState(() => _sent = true);
-      return;
+
+    setState(() => _cargando = true);
+
+    try {
+      final respuesta = _registrando
+          ? await _apiService.registrarCliente(
+              nombre: _name.text.trim(),
+              edad: int.parse(_age.text),
+              telefono: _phone.text,
+              password: _password.text,
+            )
+          : await _apiService.loginCliente(
+              telefono: _phone.text,
+              password: _password.text,
+            );
+
+      if (!mounted) return;
+
+      _password.clear();
+
+      _open(sesion: respuesta);
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString()),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _cargando = false);
+      }
     }
-    _open();
   }
 
-  InputDecoration _decoration(String label, IconData icon, {String? prefix}) =>
+  InputDecoration _decoration(
+    String label,
+    IconData icon, {
+    String? prefix,
+  }) =>
       InputDecoration(
         hintText: label,
         prefixText: prefix,
@@ -65,15 +123,24 @@ class _LoginScreenState extends State<LoginScreen> {
           vertical: 18,
           horizontal: 18,
         ),
-        hintStyle: const TextStyle(color: Color(0xffa5a5a5), fontSize: 14),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+        hintStyle: const TextStyle(
+          color: Color(0xffa5a5a5),
+          fontSize: 14,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: Color(0xff353535)),
+          borderSide: const BorderSide(
+            color: Color(0xff353535),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: Color(0xffb8a5f5)),
+          borderSide: const BorderSide(
+            color: Color(0xffb8a5f5),
+          ),
         ),
       );
 
@@ -81,11 +148,16 @@ class _LoginScreenState extends State<LoginScreen> {
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: const Color(0xff303030)),
+      border: Border.all(
+        color: const Color(0xff303030),
+      ),
       gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xff262626), Color(0xff171717)],
+        colors: [
+          Color(0xff262626),
+          Color(0xff171717),
+        ],
       ),
     ),
     child: Stack(
@@ -113,7 +185,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    _sent ? 'VERIFICA TU TELÉFONO' : 'INICIA SESIÓN',
+                    _registrando
+                        ? 'CREA TU CUENTA'
+                        : 'INICIA SESIÓN',
                     style: const TextStyle(
                       fontSize: 11,
                       letterSpacing: 1.6,
@@ -123,12 +197,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ],
               ),
+
               const SizedBox(height: 17),
+
               Row(
                 children: [
                   Expanded(
                     child: Text(
-                      _sent ? 'Un último paso' : 'Bienvenido/a',
+                      _registrando
+                          ? 'Únete a CloudBarber'
+                          : 'Bienvenido/a',
                       style: const TextStyle(
                         fontSize: 34,
                         height: 1.08,
@@ -137,13 +215,19 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                  const Text('💈', style: TextStyle(fontSize: 32)),
+
+                  const Text(
+                    '💈',
+                    style: TextStyle(fontSize: 32),
+                  ),
                 ],
               ),
+
               const SizedBox(height: 12),
+
               Text(
-                _sent
-                    ? 'Confirma tu número para entrar a CloudBarber.'
+                _registrando
+                    ? 'Crea tu cuenta y administra tus reservas.'
                     : 'Reserva tu corte y vive la experiencia CloudBarber.',
                 style: const TextStyle(
                   fontSize: 16,
@@ -170,11 +254,183 @@ class _LoginScreenState extends State<LoginScreen> {
               title: Text(tab.$2),
               onTap: () {
                 Navigator.pop(sheet);
-                _open(guest: true, page: tab.$1);
+
+                _open(
+                  guest: true,
+                  page: tab.$1,
+                );
               },
             ),
         ],
       ),
+    ),
+  );
+
+  Widget _formulario() => Form(
+    key: _form,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+
+        // Campos para registrar una cuenta.
+        if (_registrando) ...[
+          TextFormField(
+            controller: _name,
+            enabled: !_cargando,
+            textCapitalization: TextCapitalization.words,
+            decoration: _decoration(
+              'Nombre completo',
+              Icons.person_outline,
+            ),
+            validator: (v) =>
+                (v ?? '').trim().length < 3 ||
+                    (v ?? '').trim().length > 100
+                ? 'Ingresa un nombre válido'
+                : null,
+          ),
+
+          const SizedBox(height: 12),
+
+          TextFormField(
+            controller: _age,
+            enabled: !_cargando,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(3),
+            ],
+            decoration: _decoration(
+              'Edad',
+              Icons.cake_outlined,
+            ),
+            validator: (v) {
+              final edad = int.tryParse(v ?? '');
+
+              return edad == null ||
+                      edad < 1 ||
+                      edad > 120
+                  ? 'Ingresa una edad válida'
+                  : null;
+            },
+          ),
+
+          const SizedBox(height: 12),
+        ],
+
+        // Número de teléfono.
+        TextFormField(
+          controller: _phone,
+          enabled: !_cargando,
+          keyboardType: TextInputType.phone,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(10),
+          ],
+          decoration: _decoration(
+            'Número de teléfono',
+            Icons.phone_outlined,
+            prefix: '+52 ',
+          ),
+          validator: (v) => (v ?? '').length != 10
+              ? 'Ingresa 10 dígitos'
+              : null,
+        ),
+
+        const SizedBox(height: 12),
+
+        // Contraseña.
+        TextFormField(
+          controller: _password,
+          enabled: !_cargando,
+          obscureText: _ocultarPassword,
+          decoration: _decoration(
+            'Contraseña',
+            Icons.lock_outline,
+          ).copyWith(
+            suffixIcon: IconButton(
+              onPressed: () {
+                setState(() {
+                  _ocultarPassword = !_ocultarPassword;
+                });
+              },
+              icon: Icon(
+                _ocultarPassword
+                    ? Icons.visibility_off
+                    : Icons.visibility,
+              ),
+            ),
+          ),
+          validator: (v) => (v ?? '').length < 8
+              ? 'Mínimo 8 caracteres'
+              : null,
+        ),
+
+        const SizedBox(height: 20),
+
+        // Botón de registro o inicio de sesión.
+        FilledButton(
+          onPressed: _cargando ? null : _continue,
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xffeeeeee),
+            foregroundColor: Colors.black,
+            minimumSize: const Size.fromHeight(54),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(19),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (_cargando)
+                const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                  ),
+                )
+              else ...[
+                Text(
+                  _registrando
+                      ? 'Crear cuenta'
+                      : 'Ingresar',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Icon(
+                  Icons.arrow_forward,
+                  size: 20,
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 8),
+
+        // Cambiar entre registro e inicio de sesión.
+        TextButton(
+          onPressed: _cargando
+              ? null
+              : () {
+                  setState(() {
+                    _registrando = !_registrando;
+                    _password.clear();
+                  });
+                },
+          child: Text(
+            _registrando
+                ? '¿Ya tienes cuenta? Inicia sesión'
+                : '¿No tienes cuenta? Regístrate',
+            style: const TextStyle(
+              color: Color(0xffb8a5f5),
+            ),
+          ),
+        ),
+      ],
     ),
   );
 
@@ -186,8 +442,12 @@ class _LoginScreenState extends State<LoginScreen> {
         child: SafeArea(
           child: Column(
             children: [
+
+              // Encabezado.
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
+                padding: const EdgeInsets.fromLTRB(
+                  22, 12, 22, 12,
+                ),
                 child: Row(
                   children: [
                     const CircleAvatar(
@@ -199,7 +459,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         size: 22,
                       ),
                     ),
+
                     const SizedBox(width: 12),
+
                     const Text(
                       'CLOUDBARBER',
                       style: TextStyle(
@@ -208,190 +470,127 @@ class _LoginScreenState extends State<LoginScreen> {
                         fontSize: 15,
                       ),
                     ),
+
                     const Spacer(),
+
                     IconButton.outlined(
-                      onPressed: _menu,
+                      onPressed: _cargando ? null : _menu,
                       icon: const Icon(Icons.menu),
                     ),
                   ],
                 ),
               ),
+
+              // Contenido principal.
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(22, 8, 22, 20),
+                  padding: const EdgeInsets.fromLTRB(
+                    22, 8, 22, 20,
+                  ),
                   children: [
                     _hero(),
+
                     const SizedBox(height: 23),
-                    Form(
-                      key: _form,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          TextFormField(
-                            controller: _name,
-                            enabled: !_sent,
-                            textCapitalization: TextCapitalization.words,
-                            decoration: _decoration(
-                              'Nombre completo',
-                              Icons.person_outline,
-                            ),
-                            validator: (v) => (v ?? '').trim().length < 3
-                                ? 'Escribe tu nombre completo'
-                                : null,
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _age,
-                            enabled: !_sent,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(3),
-                            ],
-                            decoration: _decoration(
-                              'Edad',
-                              Icons.cake_outlined,
-                            ),
-                            validator: (v) {
-                              final age = int.tryParse(v ?? '');
-                              return age == null || age < 1 || age > 120
-                                  ? 'Ingresa una edad válida'
-                                  : null;
-                            },
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _phone,
-                            enabled: !_sent,
-                            keyboardType: TextInputType.phone,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(10),
-                            ],
-                            decoration: _decoration(
-                              'Número de teléfono',
-                              Icons.phone_outlined,
-                              prefix: '+52  ',
-                            ),
-                            validator: (v) => (v ?? '').length != 10
-                                ? 'Ingresa 10 dígitos'
-                                : null,
-                          ),
-                          if (_sent) ...[
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _code,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                                LengthLimitingTextInputFormatter(6),
-                              ],
-                              decoration: _decoration(
-                                'Código de verificación',
-                                Icons.lock_outline,
-                              ),
-                              validator: (v) =>
-                                  v != '123456' ? 'Código incorrecto' : null,
-                            ),
-                            const Padding(
-                              padding: EdgeInsets.only(top: 9),
-                              child: Text(
-                                'Modo demostración: código 123456. No se envía SMS.',
-                                style: TextStyle(
-                                  color: Color(0xffb8a5f5),
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => setState(() {
-                                _sent = false;
-                                _code.clear();
-                              }),
-                              child: const Text('Editar datos'),
-                            ),
-                          ],
-                          const SizedBox(height: 20),
-                          FilledButton(
-                            onPressed: _continue,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xffeeeeee),
-                              foregroundColor: Colors.black,
-                              minimumSize: const Size.fromHeight(54),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(19),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  _sent ? 'Verificar e ingresar' : 'Ingresar',
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                const Icon(Icons.arrow_forward, size: 20),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+
+                    _formulario(),
+
                     const SizedBox(height: 15),
+
                     const Row(
                       children: [
-                        Expanded(child: Divider(color: Color(0xff424242))),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 14),
-                          child: Text(
-                            'o',
-                            style: TextStyle(color: Colors.white54),
+                        Expanded(
+                          child: Divider(
+                            color: Color(0xff424242),
                           ),
                         ),
-                        Expanded(child: Divider(color: Color(0xff424242))),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14,
+                          ),
+                          child: Text(
+                            'o',
+                            style: TextStyle(
+                              color: Colors.white54,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Divider(
+                            color: Color(0xff424242),
+                          ),
+                        ),
                       ],
                     ),
+
                     const SizedBox(height: 12),
+
                     OutlinedButton.icon(
-                      onPressed: () => _open(guest: true),
-                      icon: const Icon(Icons.calendar_month_outlined, size: 19),
-                      label: const Text('Continuar como invitado'),
+                      onPressed: _cargando
+                          ? null
+                          : () => _open(guest: true),
+                      icon: const Icon(
+                        Icons.calendar_month_outlined,
+                        size: 19,
+                      ),
+                      label: const Text(
+                        'Continuar como invitado',
+                      ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
-                        minimumSize: const Size.fromHeight(48),
-                        side: const BorderSide(color: Color(0xff555555)),
+                        minimumSize:
+                            const Size.fromHeight(48),
+                        side: const BorderSide(
+                          color: Color(0xff555555),
+                        ),
                       ),
                     ),
+
                     const SizedBox(height: 12),
+
                     const Text(
                       'Tu estilo, a tu tiempo.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white38, fontSize: 12),
+                      style: TextStyle(
+                        color: Colors.white38,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
               ),
+
+              // Navegación inferior.
               Container(
                 decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: Color(0xff292929))),
+                  border: Border(
+                    top: BorderSide(
+                      color: Color(0xff292929),
+                    ),
+                  ),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
                     for (final tab in _tabs)
                       Expanded(
                         child: InkWell(
                           onTap: () {
-                            if (tab.$1 != 0) _open(guest: true, page: tab.$1);
+                            if (!_cargando &&
+                                tab.$1 != 0) {
+                              _open(
+                                guest: true,
+                                page: tab.$1,
+                              );
+                            }
                           },
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(
+                                padding:
+                                    const EdgeInsets.symmetric(
                                   horizontal: 15,
                                   vertical: 6,
                                 ),
@@ -399,7 +598,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: tab.$1 == 0
                                       ? const Color(0xff292929)
                                       : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius:
+                                      BorderRadius.circular(20),
                                 ),
                                 child: Icon(
                                   tab.$3,
@@ -408,7 +608,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                       : Colors.grey,
                                 ),
                               ),
+
                               const SizedBox(height: 3),
+
                               Text(
                                 tab.$2,
                                 style: TextStyle(

@@ -21,11 +21,13 @@ class CloudBarberHome extends StatefulWidget {
     super.key,
     required this.phone,
     this.customerName = '',
+    this.token,
     this.initialPage = 0,
   });
   final String phone;
   final String customerName;
   final int initialPage;
+  final String? token;
   @override
   State<CloudBarberHome> createState() => _CloudBarberHomeState();
 }

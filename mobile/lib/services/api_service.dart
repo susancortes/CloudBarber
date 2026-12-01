@@ -55,7 +55,53 @@ class ApiService {
 
     throw Exception(datos['error'] ?? 'No se pudo registrar la cita');
   }
+  Future<Map<String, dynamic>> registrarCliente({
+  required String nombre,
+  required int edad,
+  required String telefono,
+  required String password,
+}) async {
+  final response = await http.post(
+    Uri.parse('$baseUrl/api/clientes/registro'),
+    headers: {'Content-Type': 'application/json'},
+    body: jsonEncode({
+      'nombre': nombre,
+      'edad': edad,
+      'telefono': telefono,
+      'password': password,
+    }),
+  );
 
+  final datos = jsonDecode(response.body);
+
+  if (response.statusCode == 201) {
+    return datos;
+  }
+
+  throw Exception(datos['error'] ?? 'Error al registrarse');
+}
+
+Future<Map<String, dynamic>> loginCliente({
+  required String telefono,
+  required String password,
+}) async {
+  final response = await http.post(
+    Uri.parse('$baseUrl/api/clientes/login'),
+    headers: {'Content-Type': 'application/json'},
+    body: jsonEncode({
+      'telefono': telefono,
+      'password': password,
+    }),
+  );
+
+  final datos = jsonDecode(response.body);
+
+  if (response.statusCode == 200) {
+    return datos;
+  }
+
+  throw Exception(datos['error'] ?? 'Error al iniciar sesión');
+}
   Future<List<Service>> obtenerServicios() async {
     final response = await http.get(Uri.parse('$baseUrl/api/servicios'));
 
