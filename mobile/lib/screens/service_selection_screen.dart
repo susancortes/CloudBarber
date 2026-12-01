@@ -36,12 +36,7 @@ extension ServiceSelectionView on _CloudBarberHomeState {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            iconBox(s.icon),
-                            const Spacer(),
-                          ],
-                        ),
+                        iconBox(s.icon),
                         const Spacer(),
                         text(s.name, 18),
                         const SizedBox(height: 6),

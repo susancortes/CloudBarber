@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../models/service.dart';
+import '../models/barber.dart';
 import '../models/appointment.dart';
 import '../data/demo_catalog.dart';
 import '../widgets/ui_components.dart';
@@ -54,7 +55,10 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
 
   List<Service> serviciosApi = [];
   List<Service> paquetesApi = [];
+List<Barber> barberosApi = [];
 
+bool cargandoBarberos = false;
+String? errorBarberos;
   bool cargandoCatalogo = false;
   String? errorCatalogo;
 
@@ -64,8 +68,50 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
     page = widget.initialPage;
     name.text = widget.customerName;
     cargarCatalogo();
+    cargarBarberos();
   }
+Future<void> cargarBarberos() async {
+  if (cargandoBarberos) return;
 
+  setState(() {
+    cargandoBarberos = true;
+    errorBarberos = null;
+  });
+
+  try {
+    final datos = await apiService.obtenerBarberos();
+
+    if (!mounted) return;
+
+    setState(() {
+      final idAnterior = barber >= 0 &&
+              barber < barberosApi.length
+          ? barberosApi[barber].id
+          : null;
+
+      barberosApi = datos;
+
+      final indice = datos.indexWhere(
+        (b) => b.id == idAnterior,
+      );
+
+      barber = indice >= 0 ? indice : 0;
+      expandedBarber = datos.isEmpty ? -1 : 0;
+    });
+  } catch (error) {
+    if (!mounted) return;
+
+    setState(() {
+      errorBarberos = 'No se pudieron cargar los barberos';
+    });
+  } finally {
+    if (mounted) {
+      setState(() {
+        cargandoBarberos = false;
+      });
+    }
+  }
+}
   Future<void> cargarCatalogo() async {
     if (cargandoCatalogo) return;
 

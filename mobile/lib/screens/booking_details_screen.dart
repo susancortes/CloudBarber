@@ -43,7 +43,7 @@ extension BookingDetailsView on _CloudBarberHomeState {
                 children: [
                   text(selected.name, 14),
                   const SizedBox(height: 4),
-                  muted('con ${barbers[barber]}'),
+                  muted('con ${barberosApi[barber].name}'),
                   muted('${selected.minutes} min'),
                 ],
               ),
