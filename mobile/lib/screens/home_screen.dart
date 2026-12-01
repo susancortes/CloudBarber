@@ -143,7 +143,7 @@ extension HomeView on _CloudBarberHomeState {
           ),
         ),
       ),
-      ...services
+      ...serviciosApi
           .take(3)
           .map(
             (service) => Padding(

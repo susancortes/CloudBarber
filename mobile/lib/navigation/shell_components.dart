@@ -150,9 +150,13 @@ extension ShellComponents on _CloudBarberHomeState {
                 reserve();
               } else {
                 update(() {
-                  page = i;
-                  history = false;
-                });
+                 page = i;
+                 history = false;
+                   });
+
+               if (i == 0) {
+               cargarCatalogo();
+                }
               }
             },
             child: Column(
@@ -194,56 +198,83 @@ extension ShellComponents on _CloudBarberHomeState {
   );
 
   Widget footer() => Container(
-    padding: const EdgeInsets.all(24),
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: Color(0xff292929))),
-    ),
-    child: Column(
-      children: [
-        if (step == 2) ...[
-          muted('Al confirmar aceptas nuestra política de cancelación.'),
-          const SizedBox(height: 12),
-        ],
-        button(step == 2 ? 'Confirmar cita' : 'Siguiente', () {
-          if (step < 2) {
-            update(() => step++);
-            return;
-          }
-          if (!formKey.currentState!.validate()) return;
-          if (date == null || time == null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Elige una fecha y un horario para continuar.'),
-              ),
-            );
-            return;
-          }
-          final duplicate = appointments.any(
-            (a) =>
-                a.barber == barbers[barber] && a.date == date && a.time == time,
-          );
-          if (duplicate) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Este horario ya está reservado. Elige otro.'),
-              ),
-            );
-            return;
-          }
-          update(() {
-            latest = Appointment(
-              selected,
-              barbers[barber],
-              date!,
-              time!,
-              name.text.trim(),
-              'BRB-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-            );
-            appointments.add(latest!);
-            confirmed = true;
-          });
-        }, step == 2 ? Icons.check : Icons.chevron_right),
+  padding: const EdgeInsets.all(24),
+  decoration: const BoxDecoration(
+    border: Border(top: BorderSide(color: Color(0xff292929))),
+  ),
+  child: Column(
+    children: [
+      if (step == 2) ...[
+        muted('Al confirmar aceptas nuestra política de cancelación.'),
+        const SizedBox(height: 12),
       ],
-    ),
-  );
+
+      button(step == 2 ? 'Confirmar cita' : 'Siguiente', () {
+
+        // Validar que el catálogo esté disponible.
+        if (step == 0 &&
+            (cargandoCatalogo ||
+                errorCatalogo != null ||
+                selected.id == null)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Selecciona un servicio disponible'),
+            ),
+          );
+          return;
+        }
+
+        if (step < 2) {
+          update(() => step++);
+          return;
+        }
+
+        if (!formKey.currentState!.validate()) return;
+
+        if (date == null || time == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Elige una fecha y un horario para continuar.',
+              ),
+            ),
+          );
+          return;
+        }
+
+        final duplicate = appointments.any(
+          (a) =>
+              a.barber == barbers[barber] &&
+              a.date == date &&
+              a.time == time,
+        );
+
+        if (duplicate) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Este horario ya está reservado. Elige otro.',
+              ),
+            ),
+          );
+          return;
+        }
+
+        update(() {
+          latest = Appointment(
+            selected,
+            barbers[barber],
+            date!,
+            time!,
+            name.text.trim(),
+            'BRB-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+          );
+
+          appointments.add(latest!);
+          confirmed = true;
+        });
+      }, step == 2 ? Icons.check : Icons.chevron_right),
+    ],
+  ),
+);
 }

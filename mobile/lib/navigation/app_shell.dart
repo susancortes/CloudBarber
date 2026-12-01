@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import '../services/api_service.dart';
 import '../models/service.dart';
 import '../models/appointment.dart';
 import '../data/demo_catalog.dart';
@@ -32,18 +32,90 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
   int page = 0, step = 0, barber = 0;
   int expandedBarber = 0;
   bool history = false, confirmed = false;
-  Service selected = services.first;
+
+  Service selected = const Service(
+    'Selecciona un servicio',
+    '',
+    0,
+    0,
+    Icons.content_cut,
+  );
+
   DateTime? date;
   String? time;
+
   final name = TextEditingController();
   final formKey = GlobalKey<FormState>();
   final List<Appointment> appointments = [];
+
   Appointment? latest;
+
+  final ApiService apiService = ApiService();
+
+  List<Service> serviciosApi = [];
+  List<Service> paquetesApi = [];
+
+  bool cargandoCatalogo = false;
+  String? errorCatalogo;
+
   @override
   void initState() {
     super.initState();
     page = widget.initialPage;
     name.text = widget.customerName;
+    cargarCatalogo();
+  }
+
+  Future<void> cargarCatalogo() async {
+    if (cargandoCatalogo) return;
+
+    setState(() {
+      cargandoCatalogo = true;
+      errorCatalogo = null;
+    });
+
+    try {
+      final resultados = await Future.wait([
+        apiService.obtenerServicios(),
+        apiService.obtenerPaquetes(),
+      ]);
+
+      if (!mounted) return;
+
+      setState(() {
+        serviciosApi = resultados[0];
+        paquetesApi = resultados[1];
+
+        final catalogo = [...serviciosApi, ...paquetesApi];
+
+        selected = catalogo.firstWhere(
+          (s) =>
+              s.id == selected.id &&
+              s.isPackage == selected.isPackage,
+          orElse: () => catalogo.isNotEmpty
+              ? catalogo.first
+              : const Service(
+                  'Sin servicios disponibles',
+                  '',
+                  0,
+                  0,
+                  Icons.content_cut,
+                ),
+        );
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        errorCatalogo = 'No se pudo cargar el catálogo';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          cargandoCatalogo = false;
+        });
+      }
+    }
   }
 
   @override
@@ -52,14 +124,19 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
     super.dispose();
   }
 
-  void reserve([Service? service]) => setState(() {
-    selected = service ?? selected;
-    page = 1;
-    step = 0;
-    confirmed = false;
-  });
-  // Punto único de actualización del estado compartido de la sesión.
+  void reserve([Service? service]) {
+    setState(() {
+      selected = service ?? selected;
+      page = 1;
+      step = 0;
+      confirmed = false;
+    });
+
+    cargarCatalogo();
+  }
+
   void update(VoidCallback action) => setState(action);
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: Center(
@@ -99,4 +176,21 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
     1 => barberSelection(),
     _ => bookingDetails(),
   };
+  Widget estadoCatalogo() {
+  if (cargandoCatalogo) {
+    return const Center(
+      child: CircularProgressIndicator(),
+    );
+  }
+
+  if (errorCatalogo != null) {
+    return Text(errorCatalogo!);
+  }
+
+  if (serviciosApi.isEmpty && paquetesApi.isEmpty) {
+    return const Text('No hay servicios disponibles');
+  }
+
+  return const SizedBox.shrink();
+}
 }
