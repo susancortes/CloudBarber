@@ -235,27 +235,32 @@ const crearCita = async (req, res) => {
 
         const id = crypto.randomBytes(5).toString('hex').toUpperCase();
         const hora = `${cita.hora} h`;
-        await conexion.query(
-            `INSERT INTO citas
-                (id, cliente, contacto, servicio_id, paquete_id, barbero_id, fecha, hora,
-                 duracion_minutos, estado_id, precio_total, metodo_pago, pagado)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-                id,
-                cita.cliente.trim(),
-                cita.contacto?.trim() || null,
-                catalogo.servicioId,
-                catalogo.paqueteId,
-                cita.barberoId,
-                cita.fecha,
-                hora,
-                catalogo.duracionMinutos,
-                estados[0].id,
-                catalogo.precio,
-                cita.metodoPago || null,
-                Boolean(cita.metodoPago),
-            ]
-        );
+       await conexion.query(
+    `INSERT INTO citas
+    (id, cliente, contacto, servicio_id, paquete_id,
+     barbero_id, fecha, hora, duracion_minutos,
+     estado_id, precio_total, metodo_pago, pagado,
+     cliente_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+        id,
+        cita.cliente.trim(),
+        req.cliente
+            ? req.cliente.telefono
+            : cita.contacto?.trim() || null,
+        catalogo.servicioId,
+        catalogo.paqueteId,
+        cita.barberoId,
+        cita.fecha,
+        hora,
+        catalogo.duracionMinutos,
+        estados[0].id,
+        catalogo.precio,
+        cita.metodoPago || null,
+        Boolean(cita.metodoPago),
+        req.cliente?.id || null
+    ]
+);
 
         await conexion.commit();
         transaccionIniciada = false;
@@ -431,11 +436,86 @@ const actualizarCita = async (req, res) => {
         res.status(500).json({ error: 'No se pudo guardar la cita en la base de datos' });
     }
 };
+const obtenerMisCitas = async (req, res) => {
+    try {
+        const [rows] = await db.execute(
+            `SELECT
+                c.id,
+                c.cliente,
+                COALESCE(
+                    s.nombre_servicio,
+                    p.nombre_paquete
+                ) AS servicioOpaquete,
+                b.nombre AS barberoAsignado,
+                DATE_FORMAT(c.fecha, '%Y-%m-%d') AS fecha,
+                c.hora,
+                c.duracion_minutos AS duracionMinutos,
+                e.nombre_estado AS estado,
+                c.precio_total AS precioTotal
+            FROM citas c
+            LEFT JOIN servicios s ON s.id = c.servicio_id
+            LEFT JOIN paquetes p ON p.id = c.paquete_id
+            LEFT JOIN barberos b ON b.id = c.barbero_id
+            LEFT JOIN estados_cita e ON e.id = c.estado_id
+            WHERE c.cliente_id = ?
+            ORDER BY c.fecha DESC, c.hora DESC`,
+            [req.cliente.id]
+        );
 
+        res.json(rows);
+
+    } catch (error) {
+        res.status(500).json({
+            error: 'No se pudieron cargar tus citas'
+        });
+    }
+};
+const cancelarMiCita = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const [resultado] = await db.execute(
+            `UPDATE citas c
+             JOIN estados_cita actual
+                ON actual.id = c.estado_id
+             SET c.estado_id = (
+                 SELECT id FROM estados_cita
+                 WHERE nombre_estado = 'Cancelada'
+                 ORDER BY id LIMIT 1
+             )
+             WHERE c.id = ?
+             AND c.cliente_id = ?
+             AND actual.nombre_estado IN ('Confirmada', 'Pendiente')
+             AND c.pagado = 0
+             AND TIMESTAMP(
+                 c.fecha,
+                 STR_TO_DATE(LEFT(c.hora, 5), '%H:%i')
+             ) > NOW()`,
+            [id, req.cliente.id]
+        );
+
+        if (resultado.affectedRows === 0) {
+            return res.status(409).json({
+                error: 'Esta cita no se puede cancelar'
+            });
+        }
+
+        res.json({
+            mensaje: 'Cita cancelada correctamente'
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            error: 'No se pudo cancelar la cita'
+        });
+    }
+};
 module.exports = {
     obtenerCitas,
     obtenerDisponibilidad,
+    obtenerMisCitas,
     crearCita,
     reservarCita,
     actualizarCita,
+    cancelarMiCita,
 };

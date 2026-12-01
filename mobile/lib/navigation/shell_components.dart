@@ -166,6 +166,9 @@ extension ShellComponents on _CloudBarberHomeState {
                 if (i == 3) {
                   cargarBarberos();
                 }
+                 if (i == 2) {
+      cargarMisCitas();
+                 }
               }
             },
             child: Column(

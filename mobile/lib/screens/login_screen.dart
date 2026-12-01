@@ -60,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ? ''
               : sesion!['cliente']['nombre'],
           token: guest ? null : sesion!['token'],
-          initialPage: page,
+          initialPage: guest && page == 1 ? 0 : page,
         ),
       ),
     );

@@ -37,6 +37,8 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
   int expandedBarber = 0;
   bool history = false, confirmed = false;
   bool guardandoCita = false;
+  bool cargandoCitas = false;
+  String? errorCitas;
   Service selected = const Service(
     'Selecciona un servicio',
     '',
@@ -59,7 +61,13 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
   List<Service> serviciosApi = [];
   List<Service> paquetesApi = [];
   List<Barber> barberosApi = [];
+  List<Appointment> get citasProximas => appointments
+      .where((a) => a.estado == 'Confirmada' || a.estado == 'Pendiente')
+      .toList();
 
+  List<Appointment> get citasHistorial => appointments
+      .where((a) => a.estado == 'Realizada' || a.estado == 'Cancelada')
+      .toList();
   bool cargandoBarberos = false;
   String? errorBarberos;
   bool cargandoCatalogo = false;
@@ -77,6 +85,66 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
     name.text = widget.customerName;
     cargarCatalogo();
     cargarBarberos();
+    cargarMisCitas();
+  }
+
+  Future<void> solicitarSesion() async {
+    final aceptar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Inicia sesión'),
+        content: const Text(
+          'Para reservar una cita necesitas iniciar sesión '
+          'o crear una cuenta en CloudBarber.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Ahora no'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Ingresar'),
+          ),
+        ],
+      ),
+    );
+
+    if (aceptar == true && mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> cargarMisCitas() async {
+    if (widget.token == null || cargandoCitas) return;
+
+    setState(() {
+      cargandoCitas = true;
+      errorCitas = null;
+    });
+
+    try {
+      final datos = await apiService.obtenerMisCitas(widget.token!);
+
+      if (!mounted) return;
+
+      setState(() {
+        appointments.clear();
+        appointments.addAll(datos);
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        errorCitas = 'No se pudieron cargar tus citas';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          cargandoCitas = false;
+        });
+      }
+    }
   }
 
   Future<void> cargarBarberos() async {
@@ -140,6 +208,7 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
         hora: hora,
         barberoId: barbero.id,
         servicio: servicio,
+        token: widget.token,
       );
 
       if (!mounted) return;
@@ -283,11 +352,17 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
   }
 
   void reserve([Service? service]) {
+    if (widget.token == null) {
+      solicitarSesion();
+      return;
+    }
+
     setState(() {
       selected = service ?? selected;
       page = 1;
       step = 0;
       confirmed = false;
+      reiniciarHorarios();
     });
 
     cargarCatalogo();
