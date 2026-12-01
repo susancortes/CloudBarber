@@ -7,6 +7,7 @@ class Service {
   final IconData icon;
   final int? id;
   final bool isPackage;
+  final String photo;
 
   const Service(
     this.name,
@@ -16,7 +17,26 @@ class Service {
     this.icon, {
     this.id,
     this.isPackage = false,
+    this.photo = '',
   });
+
+  static int convertirDuracion(dynamic valor) {
+    final texto = valor.toString().toLowerCase().trim();
+
+    final horas = RegExp(r'(\d+)\s*(?:horas?|h)')
+        .firstMatch(texto);
+
+    final minutos = RegExp(r'(\d+)\s*(?:minutos?|mins|min|m)')
+        .firstMatch(texto);
+
+    final total =
+        (int.tryParse(horas?.group(1) ?? '') ?? 0) * 60 +
+        (int.tryParse(minutos?.group(1) ?? '') ?? 0);
+
+    return total > 0
+        ? total
+        : int.tryParse(texto) ?? 30;
+  }
 
   factory Service.fromJson(
     Map<String, dynamic> json, {
@@ -46,12 +66,11 @@ class Service {
           : json['nombre_servicio']).toString(),
       json['descripcion']?.toString() ?? '',
       num.tryParse(precio.toString()) ?? 0,
-      int.tryParse(
-        RegExp(r'\d+').firstMatch(duracion.toString())?.group(0) ?? '',
-      ) ?? 30,
+      convertirDuracion(duracion),
       isPackage ? Icons.auto_awesome : Icons.content_cut,
       id: int.parse(json['id'].toString()),
       isPackage: isPackage,
+      photo: json['foto']?.toString() ?? '',
     );
   }
 }

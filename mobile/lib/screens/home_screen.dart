@@ -165,10 +165,22 @@ extension HomeView on _CloudBarberHomeState {
                             color: const Color(0xFF1E3A5F),
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: Icon(
-                            service.icon,
-                            color: const Color(0xFF93C5FD),
-                          ),
+                          child: service.photo.isNotEmpty
+                              ? ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Image.network(
+                                    ApiService.imagenUrl(service.photo),
+                                    width: 46,
+                                    height: 46,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, error, stackTrace) =>
+                                        Icon(service.icon),
+                                  ),
+                                )
+                              : Icon(
+                                  service.icon,
+                                  color: const Color(0xFF93C5FD),
+                                ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
