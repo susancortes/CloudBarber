@@ -44,11 +44,7 @@ extension ShellComponents on _CloudBarberHomeState {
                 const CircleAvatar(
                   radius: 18,
                   backgroundColor: Color(0xff222222),
-                  child: Icon(
-                    Icons.content_cut,
-                    color: Colors.white,
-                    size: 20,
-                  ),
+                  child: Icon(Icons.content_cut, color: Colors.white, size: 20),
                 ),
                 const SizedBox(width: 12),
                 const Text(
@@ -222,97 +218,97 @@ extension ShellComponents on _CloudBarberHomeState {
           const SizedBox(height: 12),
         ],
 
-        button(
-          step == 2 ? 'Confirmar cita' : 'Siguiente',
-          () {
-            // Validar el servicio.
-            if (step == 0 &&
-                (cargandoCatalogo ||
-                    errorCatalogo != null ||
-                    selected.id == null)) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Selecciona un servicio disponible'),
-                ),
-              );
-              return;
-            }
-
-            // Validar el barbero.
-            if (step >= 1 &&
-                (cargandoBarberos ||
-                    errorBarberos != null ||
-                    barberosApi.isEmpty ||
-                    barber < 0 ||
-                    barber >= barberosApi.length)) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Selecciona un barbero disponible'),
-                ),
-              );
-              return;
-            }
-
-            // Avanzar al siguiente paso.
-            if (step < 2) {
-              if (step == 0) {
-                cargarBarberos();
-              }
-
-              update(() => step++);
-              return;
-            }
-
-            // Validar el formulario de reserva.
-            if (formKey.currentState?.validate() != true) {
-              return;
-            }
-
-            if (date == null || time == null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Elige una fecha y un horario para continuar.',
-                  ),
-                ),
-              );
-              return;
-            }
-
-            final duplicate = appointments.any(
-              (a) =>
-                  a.barber == barberosApi[barber].name &&
-                  a.date == date &&
-                  a.time == time,
+        button(step == 2 ? 'Confirmar cita' : 'Siguiente', () {
+          // Validar el servicio.
+          if (step == 0 &&
+              (cargandoCatalogo ||
+                  errorCatalogo != null ||
+                  selected.id == null)) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Selecciona un servicio disponible'),
+              ),
             );
+            return;
+          }
 
-            if (duplicate) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Este horario ya está reservado. Elige otro.',
-                  ),
-                ),
-              );
-              return;
+          // Validar el barbero.
+          if (step >= 1 &&
+              (cargandoBarberos ||
+                  errorBarberos != null ||
+                  barberosApi.isEmpty ||
+                  barber < 0 ||
+                  barber >= barberosApi.length)) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Selecciona un barbero disponible')),
+            );
+            return;
+          }
+
+          // Avanzar al siguiente paso.
+          if (step < 2) {
+            if (step == 0) {
+              cargarBarberos();
             }
 
             update(() {
-              latest = Appointment(
-                selected,
-                barberosApi[barber].name,
-                date!,
-                time!,
-                name.text.trim(),
-                'BRB-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-              );
+              if (step == 1) {
+                reiniciarHorarios();
+              }
 
-              appointments.add(latest!);
-              confirmed = true;
+              step++;
             });
-          },
-          step == 2 ? Icons.check : Icons.chevron_right,
-        ),
+            return;
+          }
+
+          // Validar el formulario de reserva.
+          if (formKey.currentState?.validate() != true) {
+            return;
+          }
+
+          if (date == null ||
+              time == null ||
+              cargandoHorarios ||
+              errorHorarios != null ||
+              !horariosApi.contains(time)) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Elige una fecha y un horario para continuar.'),
+              ),
+            );
+            return;
+          }
+
+          final duplicate = appointments.any(
+            (a) =>
+                a.barber == barberosApi[barber].name &&
+                a.date == date &&
+                a.time == time,
+          );
+
+          if (duplicate) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Este horario ya está reservado. Elige otro.'),
+              ),
+            );
+            return;
+          }
+
+          update(() {
+            latest = Appointment(
+              selected,
+              barberosApi[barber].name,
+              date!,
+              time!,
+              name.text.trim(),
+              'BRB-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+            );
+
+            appointments.add(latest!);
+            confirmed = true;
+          });
+        }, step == 2 ? Icons.check : Icons.chevron_right),
       ],
     ),
   );

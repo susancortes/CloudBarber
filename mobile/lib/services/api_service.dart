@@ -46,6 +46,39 @@ class ApiService {
   throw Exception('Error al obtener barberos');
 }
 
+Future<List<String>> obtenerHorarios({
+  required DateTime fecha,
+  required int barberoId,
+  required Service servicio,
+}) async {
+  final fechaFormateada =
+      '${fecha.year}-'
+      '${fecha.month.toString().padLeft(2, '0')}-'
+      '${fecha.day.toString().padLeft(2, '0')}';
+
+  final url = Uri.parse(
+    '$baseUrl/api/citas/disponibilidad',
+  ).replace(
+    queryParameters: {
+      'fecha': fechaFormateada,
+      'barberoId': barberoId.toString(),
+      if (servicio.isPackage)
+        'paqueteId': servicio.id.toString()
+      else
+        'servicioId': servicio.id.toString(),
+    },
+  );
+
+  final response = await http.get(url);
+
+  if (response.statusCode == 200) {
+    final datos = jsonDecode(response.body);
+    return List<String>.from(datos['horarios']);
+  }
+
+  throw Exception('Error al consultar horarios');
+}
+
 static String imagenUrl(String ruta) {
   if (ruta.isEmpty) return '';
 

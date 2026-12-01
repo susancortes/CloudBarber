@@ -62,6 +62,11 @@ String? errorBarberos;
   bool cargandoCatalogo = false;
   String? errorCatalogo;
 
+List<String> horariosApi = [];
+
+bool cargandoHorarios = false;
+String? errorHorarios;
+int consultaHorarios = 0;
   @override
   void initState() {
     super.initState();
@@ -108,6 +113,49 @@ Future<void> cargarBarberos() async {
     if (mounted) {
       setState(() {
         cargandoBarberos = false;
+      });
+    }
+  }
+}
+Future<void> cargarHorarios() async {
+  if (date == null ||
+      selected.id == null ||
+      barber < 0 ||
+      barber >= barberosApi.length) {
+    return;
+  }
+
+  final consulta = ++consultaHorarios;
+
+  setState(() {
+    cargandoHorarios = true;
+    horariosApi = [];
+    time = null;
+    errorHorarios = null;
+  });
+
+  try {
+    final datos = await apiService.obtenerHorarios(
+      fecha: date!,
+      barberoId: barberosApi[barber].id,
+      servicio: selected,
+    );
+
+    if (!mounted || consulta != consultaHorarios) return;
+
+    setState(() {
+      horariosApi = datos;
+    });
+  } catch (error) {
+    if (!mounted || consulta != consultaHorarios) return;
+
+    setState(() {
+      errorHorarios = 'No se pudieron cargar los horarios';
+    });
+  } finally {
+    if (mounted && consulta == consultaHorarios) {
+      setState(() {
+        cargandoHorarios = false;
       });
     }
   }
@@ -169,7 +217,14 @@ Future<void> cargarBarberos() async {
     name.dispose();
     super.dispose();
   }
-
+void reiniciarHorarios() {
+  consultaHorarios++;
+  date = null;
+  time = null;
+  horariosApi = [];
+  cargandoHorarios = false;
+  errorHorarios = null;
+}
   void reserve([Service? service]) {
     setState(() {
       selected = service ?? selected;

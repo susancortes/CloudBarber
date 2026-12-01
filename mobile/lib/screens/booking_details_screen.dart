@@ -76,10 +76,31 @@ extension BookingDetailsView on _CloudBarberHomeState {
       ),
       const SizedBox(height: 20),
       section('Horario'),
+      if (date == null)
+  muted('Selecciona una fecha primero'),
+
+if (cargandoHorarios)
+  const Center(child: CircularProgressIndicator()),
+
+if (errorHorarios != null)
+  muted(errorHorarios!),
+
+if (date != null &&
+    horariosApi.isEmpty &&
+    !cargandoHorarios &&
+    errorHorarios == null)
+  muted('No hay horarios disponibles'),
+
+if (date != null)
+  TextButton.icon(
+    onPressed: cargandoHorarios ? null : cargarHorarios,
+    icon: const Icon(Icons.refresh),
+    label: const Text('Actualizar horarios'),
+  ),
       Wrap(
         spacing: 10,
         runSpacing: 10,
-        children: ['10:00', '11:00', '12:00', '13:00']
+        children: horariosApi
             .map(
               (t) => SizedBox(
                 width:
@@ -109,6 +130,9 @@ extension BookingDetailsView on _CloudBarberHomeState {
       cancelText: 'Cancelar',
       confirmText: 'Elegir',
     );
-    if (result != null) update(() => date = result);
+    if (result != null && mounted) {
+  update(() => date = result);
+  await cargarHorarios();
+}
   }
 }
