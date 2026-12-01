@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../services/api_service.dart';
 import '../models/service.dart';
 import '../models/barber.dart';
@@ -33,7 +34,7 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
   int page = 0, step = 0, barber = 0;
   int expandedBarber = 0;
   bool history = false, confirmed = false;
-
+  bool guardandoCita = false;
   Service selected = const Service(
     'Selecciona un servicio',
     '',
@@ -55,18 +56,18 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
 
   List<Service> serviciosApi = [];
   List<Service> paquetesApi = [];
-List<Barber> barberosApi = [];
+  List<Barber> barberosApi = [];
 
-bool cargandoBarberos = false;
-String? errorBarberos;
+  bool cargandoBarberos = false;
+  String? errorBarberos;
   bool cargandoCatalogo = false;
   String? errorCatalogo;
 
-List<String> horariosApi = [];
+  List<String> horariosApi = [];
 
-bool cargandoHorarios = false;
-String? errorHorarios;
-int consultaHorarios = 0;
+  bool cargandoHorarios = false;
+  String? errorHorarios;
+  int consultaHorarios = 0;
   @override
   void initState() {
     super.initState();
@@ -75,91 +76,145 @@ int consultaHorarios = 0;
     cargarCatalogo();
     cargarBarberos();
   }
-Future<void> cargarBarberos() async {
-  if (cargandoBarberos) return;
 
-  setState(() {
-    cargandoBarberos = true;
-    errorBarberos = null;
-  });
-
-  try {
-    final datos = await apiService.obtenerBarberos();
-
-    if (!mounted) return;
+  Future<void> cargarBarberos() async {
+    if (cargandoBarberos) return;
 
     setState(() {
-      final idAnterior = barber >= 0 &&
-              barber < barberosApi.length
-          ? barberosApi[barber].id
-          : null;
+      cargandoBarberos = true;
+      errorBarberos = null;
+    });
 
-      barberosApi = datos;
+    try {
+      final datos = await apiService.obtenerBarberos();
 
-      final indice = datos.indexWhere(
-        (b) => b.id == idAnterior,
+      if (!mounted) return;
+
+      setState(() {
+        final idAnterior = barber >= 0 && barber < barberosApi.length
+            ? barberosApi[barber].id
+            : null;
+
+        barberosApi = datos;
+
+        final indice = datos.indexWhere((b) => b.id == idAnterior);
+
+        barber = indice >= 0 ? indice : 0;
+        expandedBarber = datos.isEmpty ? -1 : 0;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        errorBarberos = 'No se pudieron cargar los barberos';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          cargandoBarberos = false;
+        });
+      }
+    }
+  }
+
+  Future<void> confirmarReserva() async {
+    if (guardandoCita) return;
+
+    final servicio = selected;
+    final barbero = barberosApi[barber];
+    final fecha = date!;
+    final hora = time!;
+    final cliente = name.text.trim();
+
+    setState(() {
+      guardandoCita = true;
+    });
+
+    try {
+      final respuesta = await apiService.reservarCita(
+        cliente: cliente,
+        contacto: widget.phone,
+        fecha: fecha,
+        hora: hora,
+        barberoId: barbero.id,
+        servicio: servicio,
       );
 
-      barber = indice >= 0 ? indice : 0;
-      expandedBarber = datos.isEmpty ? -1 : 0;
-    });
-  } catch (error) {
-    if (!mounted) return;
+      if (!mounted) return;
 
-    setState(() {
-      errorBarberos = 'No se pudieron cargar los barberos';
-    });
-  } finally {
-    if (mounted) {
       setState(() {
-        cargandoBarberos = false;
+        latest = Appointment(
+          servicio,
+          barbero.name,
+          fecha,
+          hora,
+          cliente,
+          respuesta['id'].toString(),
+        );
+
+        appointments.add(latest!);
+        confirmed = true;
       });
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
+
+      await cargarHorarios();
+    } finally {
+      if (mounted) {
+        setState(() {
+          guardandoCita = false;
+        });
+      }
     }
   }
-}
-Future<void> cargarHorarios() async {
-  if (date == null ||
-      selected.id == null ||
-      barber < 0 ||
-      barber >= barberosApi.length) {
-    return;
-  }
 
-  final consulta = ++consultaHorarios;
+  Future<void> cargarHorarios() async {
+    if (date == null ||
+        selected.id == null ||
+        barber < 0 ||
+        barber >= barberosApi.length) {
+      return;
+    }
 
-  setState(() {
-    cargandoHorarios = true;
-    horariosApi = [];
-    time = null;
-    errorHorarios = null;
-  });
-
-  try {
-    final datos = await apiService.obtenerHorarios(
-      fecha: date!,
-      barberoId: barberosApi[barber].id,
-      servicio: selected,
-    );
-
-    if (!mounted || consulta != consultaHorarios) return;
+    final consulta = ++consultaHorarios;
 
     setState(() {
-      horariosApi = datos;
+      cargandoHorarios = true;
+      horariosApi = [];
+      time = null;
+      errorHorarios = null;
     });
-  } catch (error) {
-    if (!mounted || consulta != consultaHorarios) return;
 
-    setState(() {
-      errorHorarios = 'No se pudieron cargar los horarios';
-    });
-  } finally {
-    if (mounted && consulta == consultaHorarios) {
+    try {
+      final datos = await apiService.obtenerHorarios(
+        fecha: date!,
+        barberoId: barberosApi[barber].id,
+        servicio: selected,
+      );
+
+      if (!mounted || consulta != consultaHorarios) return;
+
       setState(() {
-        cargandoHorarios = false;
+        horariosApi = datos;
       });
+    } catch (error) {
+      if (!mounted || consulta != consultaHorarios) return;
+
+      setState(() {
+        errorHorarios = 'No se pudieron cargar los horarios';
+      });
+    } finally {
+      if (mounted && consulta == consultaHorarios) {
+        setState(() {
+          cargandoHorarios = false;
+        });
+      }
     }
   }
-}
+
   Future<void> cargarCatalogo() async {
     if (cargandoCatalogo) return;
 
@@ -183,9 +238,7 @@ Future<void> cargarHorarios() async {
         final catalogo = [...serviciosApi, ...paquetesApi];
 
         selected = catalogo.firstWhere(
-          (s) =>
-              s.id == selected.id &&
-              s.isPackage == selected.isPackage,
+          (s) => s.id == selected.id && s.isPackage == selected.isPackage,
           orElse: () => catalogo.isNotEmpty
               ? catalogo.first
               : const Service(
@@ -217,14 +270,16 @@ Future<void> cargarHorarios() async {
     name.dispose();
     super.dispose();
   }
-void reiniciarHorarios() {
-  consultaHorarios++;
-  date = null;
-  time = null;
-  horariosApi = [];
-  cargandoHorarios = false;
-  errorHorarios = null;
-}
+
+  void reiniciarHorarios() {
+    consultaHorarios++;
+    date = null;
+    time = null;
+    horariosApi = [];
+    cargandoHorarios = false;
+    errorHorarios = null;
+  }
+
   void reserve([Service? service]) {
     setState(() {
       selected = service ?? selected;
@@ -278,20 +333,18 @@ void reiniciarHorarios() {
     _ => bookingDetails(),
   };
   Widget estadoCatalogo() {
-  if (cargandoCatalogo) {
-    return const Center(
-      child: CircularProgressIndicator(),
-    );
-  }
+    if (cargandoCatalogo) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
-  if (errorCatalogo != null) {
-    return Text(errorCatalogo!);
-  }
+    if (errorCatalogo != null) {
+      return Text(errorCatalogo!);
+    }
 
-  if (serviciosApi.isEmpty && paquetesApi.isEmpty) {
-    return const Text('No hay servicios disponibles');
-  }
+    if (serviciosApi.isEmpty && paquetesApi.isEmpty) {
+      return const Text('No hay servicios disponibles');
+    }
 
-  return const SizedBox.shrink();
-}
+    return const SizedBox.shrink();
+  }
 }

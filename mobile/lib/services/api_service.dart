@@ -1,7 +1,10 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../models/service.dart';
 import '../models/barber.dart';
+
 class ApiService {
   static const String baseUrl = 'http://10.0.2.2:4000';
 
@@ -15,10 +18,46 @@ class ApiService {
     throw Exception('Error al conectar con el servidor');
   }
 
-  Future<List<Service>> obtenerServicios() async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/api/servicios'),
+  Future<Map<String, dynamic>> reservarCita({
+    required String cliente,
+    required String contacto,
+    required DateTime fecha,
+    required String hora,
+    required int barberoId,
+    required Service servicio,
+  }) async {
+    final fechaFormateada =
+        '${fecha.year}-'
+        '${fecha.month.toString().padLeft(2, '0')}-'
+        '${fecha.day.toString().padLeft(2, '0')}';
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/citas/reservar'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'cliente': cliente,
+        if (contacto.isNotEmpty && contacto != 'Invitado') 'contacto': contacto,
+        'fecha': fechaFormateada,
+        'hora': hora,
+        'barberoId': barberoId,
+        if (servicio.isPackage)
+          'paqueteId': servicio.id
+        else
+          'servicioId': servicio.id,
+      }),
     );
+
+    final datos = jsonDecode(response.body);
+
+    if (response.statusCode == 201) {
+      return datos;
+    }
+
+    throw Exception(datos['error'] ?? 'No se pudo registrar la cita');
+  }
+
+  Future<List<Service>> obtenerServicios() async {
+    final response = await http.get(Uri.parse('$baseUrl/api/servicios'));
 
     if (response.statusCode == 200) {
       final List datos = jsonDecode(response.body);
@@ -30,70 +69,64 @@ class ApiService {
 
     throw Exception('Error al obtener servicios');
   }
+
   Future<List<Barber>> obtenerBarberos() async {
-  final response = await http.get(
-    Uri.parse('$baseUrl/api/barberos'),
-  );
+    final response = await http.get(Uri.parse('$baseUrl/api/barberos'));
 
-  if (response.statusCode == 200) {
-    final List datos = jsonDecode(response.body);
+    if (response.statusCode == 200) {
+      final List datos = jsonDecode(response.body);
 
-    return datos.map((json) {
-      return Barber.fromJson(json);
-    }).toList();
+      return datos.map((json) {
+        return Barber.fromJson(json);
+      }).toList();
+    }
+
+    throw Exception('Error al obtener barberos');
   }
 
-  throw Exception('Error al obtener barberos');
-}
+  Future<List<String>> obtenerHorarios({
+    required DateTime fecha,
+    required int barberoId,
+    required Service servicio,
+  }) async {
+    final fechaFormateada =
+        '${fecha.year}-'
+        '${fecha.month.toString().padLeft(2, '0')}-'
+        '${fecha.day.toString().padLeft(2, '0')}';
 
-Future<List<String>> obtenerHorarios({
-  required DateTime fecha,
-  required int barberoId,
-  required Service servicio,
-}) async {
-  final fechaFormateada =
-      '${fecha.year}-'
-      '${fecha.month.toString().padLeft(2, '0')}-'
-      '${fecha.day.toString().padLeft(2, '0')}';
+    final url = Uri.parse('$baseUrl/api/citas/disponibilidad').replace(
+      queryParameters: {
+        'fecha': fechaFormateada,
+        'barberoId': barberoId.toString(),
+        if (servicio.isPackage)
+          'paqueteId': servicio.id.toString()
+        else
+          'servicioId': servicio.id.toString(),
+      },
+    );
 
-  final url = Uri.parse(
-    '$baseUrl/api/citas/disponibilidad',
-  ).replace(
-    queryParameters: {
-      'fecha': fechaFormateada,
-      'barberoId': barberoId.toString(),
-      if (servicio.isPackage)
-        'paqueteId': servicio.id.toString()
-      else
-        'servicioId': servicio.id.toString(),
-    },
-  );
+    final response = await http.get(url);
 
-  final response = await http.get(url);
+    if (response.statusCode == 200) {
+      final datos = jsonDecode(response.body);
+      return List<String>.from(datos['horarios']);
+    }
 
-  if (response.statusCode == 200) {
-    final datos = jsonDecode(response.body);
-    return List<String>.from(datos['horarios']);
+    throw Exception('Error al consultar horarios');
   }
 
-  throw Exception('Error al consultar horarios');
-}
+  static String imagenUrl(String ruta) {
+    if (ruta.isEmpty) return '';
 
-static String imagenUrl(String ruta) {
-  if (ruta.isEmpty) return '';
+    if (ruta.startsWith('http://') || ruta.startsWith('https://')) {
+      return ruta;
+    }
 
-  if (ruta.startsWith('http://') ||
-      ruta.startsWith('https://')) {
-    return ruta;
+    return '$baseUrl${ruta.startsWith('/') ? ruta : '/$ruta'}';
   }
-
-  return '$baseUrl${ruta.startsWith('/') ? ruta : '/$ruta'}';
-}
 
   Future<List<Service>> obtenerPaquetes() async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/api/paquetes'),
-    );
+    final response = await http.get(Uri.parse('$baseUrl/api/paquetes'));
 
     if (response.statusCode == 200) {
       final List datos = jsonDecode(response.body);

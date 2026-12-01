@@ -219,6 +219,7 @@ extension ShellComponents on _CloudBarberHomeState {
         ],
 
         button(step == 2 ? 'Confirmar cita' : 'Siguiente', () {
+          if (guardandoCita) return;
           // Validar el servicio.
           if (step == 0 &&
               (cargandoCatalogo ||
@@ -278,36 +279,7 @@ extension ShellComponents on _CloudBarberHomeState {
             );
             return;
           }
-
-          final duplicate = appointments.any(
-            (a) =>
-                a.barber == barberosApi[barber].name &&
-                a.date == date &&
-                a.time == time,
-          );
-
-          if (duplicate) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Este horario ya está reservado. Elige otro.'),
-              ),
-            );
-            return;
-          }
-
-          update(() {
-            latest = Appointment(
-              selected,
-              barberosApi[barber].name,
-              date!,
-              time!,
-              name.text.trim(),
-              'BRB-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-            );
-
-            appointments.add(latest!);
-            confirmed = true;
-          });
+            confirmarReserva();
         }, step == 2 ? Icons.check : Icons.chevron_right),
       ],
     ),
