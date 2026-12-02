@@ -39,3 +39,27 @@ export const subirImagenLocal = async (
 
   return resultado.url;
 };
+
+export const eliminarCorteBarbero = async (
+  idBarbero: string,
+  idPublicacion: string,
+): Promise<void> => {
+  const response = await fetch(
+    `${API_BASE_URL}/api/barberos/${encodeURIComponent(idBarbero)}/cortes/${encodeURIComponent(idPublicacion)}`,
+    {
+      method: 'DELETE',
+      headers: obtenerHeadersAutenticados(false),
+    },
+  );
+
+  const resultado = await response.json().catch(() => null) as {
+    error?: string;
+  } | null;
+
+  if (!response.ok) {
+    throw new Error(
+      resultado?.error ??
+        `No se pudo eliminar la publicación (${response.status}).`,
+    );
+  }
+};

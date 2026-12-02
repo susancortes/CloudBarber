@@ -1,4 +1,6 @@
 const db = require('../config/db');
+const fs = require('fs/promises');
+const path = require('path');
 
 const listarBarberos = async (res, incluirInactivos) => {
     try {
@@ -171,6 +173,130 @@ const actualizarCorteBarbero = async (req, res) => {
     }
 };
 
+// Elimina de forma segura una imagen almacenada en backend/uploads/
+const eliminarArchivoSubido = async (urlImagen) => {
+    if (
+        typeof urlImagen !== 'string' ||
+        !urlImagen.startsWith('/uploads/')
+    ) {
+        return;
+    }
+
+    const rutaPublica = urlImagen.split(/[?#]/, 1)[0];
+
+    let rutaRelativa;
+
+    try {
+        rutaRelativa = decodeURIComponent(
+            rutaPublica.slice('/uploads/'.length)
+        );
+    } catch {
+        return;
+    }
+
+    if (!rutaRelativa || rutaRelativa.includes('\0')) {
+        return;
+    }
+
+    const carpetaUploads = path.resolve(__dirname, '../../uploads');
+    const rutaArchivo = path.resolve(carpetaUploads, rutaRelativa);
+
+    // Impide salir de la carpeta uploads mediante rutas manipuladas.
+    const estaDentroDeCarpeta = (base, archivo) => {
+        const relativa = path.relative(base, archivo);
+
+        return (
+            relativa !== '' &&
+            relativa !== '..' &&
+            !relativa.startsWith(`..${path.sep}`) &&
+            !path.isAbsolute(relativa)
+        );
+    };
+
+    if (!estaDentroDeCarpeta(carpetaUploads, rutaArchivo)) {
+        return;
+    }
+
+    try {
+        // Comprueba también la ubicación real para evitar enlaces simbólicos externos.
+        const [uploadsReal, archivoReal] = await Promise.all([
+            fs.realpath(carpetaUploads),
+            fs.realpath(rutaArchivo),
+        ]);
+
+        if (!estaDentroDeCarpeta(uploadsReal, archivoReal)) {
+            return;
+        }
+
+        await fs.unlink(rutaArchivo);
+    } catch (error) {
+        // Si la imagen ya no existe, no interrumpimos la eliminación.
+        if (error.code !== 'ENOENT') {
+            console.error('No se pudo eliminar una imagen del portafolio:', error);
+        }
+    }
+};
+
+// Eliminar publicación del portafolio de un barbero
+const eliminarCorteBarbero = async (req, res) => {
+    const { id, idCorte } = req.params;
+
+    // Validar que ambos identificadores sean numéricos.
+    if (!/^\d+$/.test(id) || !/^\d+$/.test(idCorte)) {
+        return res.status(400).json({
+            error: 'Los identificadores del barbero y la publicación no son válidos',
+        });
+    }
+
+    try {
+        // Primero comprobamos que la publicación pertenezca al barbero.
+        const [publicaciones] = await db.query(
+            `SELECT foto_antes, foto_despues
+             FROM barbero_cortes
+             WHERE id = ? AND barbero_id = ?`,
+            [idCorte, id]
+        );
+
+        if (publicaciones.length === 0) {
+            return res.status(404).json({
+                error: 'No se encontró la publicación de ese barbero',
+            });
+        }
+
+        const publicacion = publicaciones[0];
+
+        // Eliminar exclusivamente la publicación perteneciente a ese barbero.
+        const [resultado] = await db.query(
+            `DELETE FROM barbero_cortes
+             WHERE id = ? AND barbero_id = ?`,
+            [idCorte, id]
+        );
+
+        if (resultado.affectedRows === 0) {
+            return res.status(404).json({
+                error: 'No se encontró la publicación de ese barbero',
+            });
+        }
+
+        // Limpiar las imágenes locales después de eliminar el registro.
+        await Promise.all([
+            eliminarArchivoSubido(publicacion.foto_antes),
+            eliminarArchivoSubido(publicacion.foto_despues),
+        ]);
+
+        return res.json({
+            mensaje: 'Publicación eliminada correctamente',
+        });
+
+    } catch (error) {
+        console.error('Error al eliminar publicación:', error);
+
+        return res.status(500).json({
+            error: 'No se pudo eliminar la publicación',
+        });
+    }
+};
+
 module.exports = {
     obtenerBarberos,
     obtenerBarberosAdmin,
@@ -179,4 +305,5 @@ module.exports = {
     cambiarEstadoBarbero,
     agregarCorteBarbero,
     actualizarCorteBarbero,
+    eliminarCorteBarbero,
 };
