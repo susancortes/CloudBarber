@@ -3,7 +3,11 @@ import { TarjetaBarbero } from '../components/barberos/TarjetaBarbero';
 import { CabeceraPagina } from '../components/common/CabeceraPagina';
 import { ModalBarbero } from '../components/barberos/ModalBarbero';
 import type { Barbero, PublicacionCorte } from '../types';
-import { API_BASE_URL, obtenerHeadersAutenticados } from '../services/api';
+import {
+  API_BASE_URL,
+  obtenerHeadersAutenticados,
+  eliminarCorteBarbero,
+} from '../services/api';
 
 const obtenerBarberos = async (): Promise<Barbero[]> => {
   const response = await fetch(`${API_BASE_URL}/api/barberos/admin`, {
@@ -96,11 +100,16 @@ export const Barberos: React.FC = () => {
         prev.map((item) => (item.id === id ? { ...item, estado } : item))
       );
     } catch (error) {
-      setErrorEstado(error instanceof Error ? error.message : 'No se pudo actualizar el estado del barbero.');
+      setErrorEstado(
+        error instanceof Error ? error.message : 'No se pudo actualizar el estado del barbero.'
+      );
     }
   };
 
-  const handleAgregarCorte = async (idBarbero: string, publicacion: Omit<PublicacionCorte, 'id'>) => {
+  const handleAgregarCorte = async (
+    idBarbero: string,
+    publicacion: Omit<PublicacionCorte, 'id'>,
+  ) => {
     const response = await fetch(`${API_BASE_URL}/api/barberos/${idBarbero}/cortes`, {
       method: 'POST',
       headers: obtenerHeadersAutenticados(),
@@ -166,6 +175,26 @@ export const Barberos: React.FC = () => {
     );
   };
 
+  const handleEliminarCorte = async (
+    idBarbero: string,
+    idPublicacion: string,
+  ) => {
+    await eliminarCorteBarbero(idBarbero, idPublicacion);
+
+    setBarberos((prev) =>
+      prev.map((barbero) =>
+        barbero.id === idBarbero
+          ? {
+              ...barbero,
+              historialCortes: barbero.historialCortes.filter(
+                (corte) => corte.id !== idPublicacion,
+              ),
+            }
+          : barbero,
+      ),
+    );
+  };
+
   const barberosOrdenados = [...barberos].sort((a, b) => {
     if (a.estado === 'Activo' && b.estado === 'Inactivo') return -1;
     if (a.estado === 'Inactivo' && b.estado === 'Activo') return 1;
@@ -226,6 +255,7 @@ export const Barberos: React.FC = () => {
             onCambiarEstado={handleCambiarEstado}
             onAgregarCorte={handleAgregarCorte}
             onActualizarCorte={handleActualizarCorte}
+            onEliminarCorte={handleEliminarCorte}
           />
         ))}
       </div>

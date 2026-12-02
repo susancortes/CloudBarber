@@ -8,6 +8,7 @@ const {
     cambiarEstadoBarbero,
     agregarCorteBarbero,
     actualizarCorteBarbero,
+    eliminarCorteBarbero,
 } = require('../controllers/barberosController');
 const { verificarToken } = require('../middlewares/authMiddleware');
 const { subirImagen } = require('../middlewares/subirImagen');
@@ -20,5 +21,5 @@ router.put('/:id', verificarToken, actualizarBarbero);
 router.patch('/:id/estado', verificarToken, cambiarEstadoBarbero);
 router.put('/:id/cortes/:idCorte', verificarToken, actualizarCorteBarbero);
 router.post('/:id/cortes', verificarToken, agregarCorteBarbero);
-
+router.delete('/:id/cortes/:idCorte', verificarToken, eliminarCorteBarbero);
 module.exports = router;
