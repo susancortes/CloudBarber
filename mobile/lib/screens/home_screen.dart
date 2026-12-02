@@ -9,10 +9,12 @@ extension HomeView on _CloudBarberHomeState {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFF2563EB)),
+          border: Border.all(
+            color: AppColors.softBlue.withValues(alpha: 0.35),
+          ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF2563EB).withValues(alpha: 0.18),
+              color: AppColors.softBlue.withValues(alpha: 0.10),
               blurRadius: 24,
               offset: const Offset(0, 8),
             ),
@@ -25,7 +27,7 @@ extension HomeView on _CloudBarberHomeState {
                 'lib/assets/images/barberia.png',
                 fit: BoxFit.cover,
                 errorBuilder: (_, error, stackTrace) =>
-                    const ColoredBox(color: Color(0xFF102750)),
+                    const ColoredBox(color: AppColors.slate),
               ),
             ),
             Positioned.fill(
@@ -35,9 +37,9 @@ extension HomeView on _CloudBarberHomeState {
                     begin: Alignment.centerLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      const Color(0xFF07152E).withValues(alpha: 0.95),
-                      const Color(0xFF123B7A).withValues(alpha: 0.80),
-                      const Color(0xFF2563EB).withValues(alpha: 0.45),
+                      AppColors.navy.withValues(alpha: 0.95),
+                      AppColors.slate.withValues(alpha: 0.80),
+                      AppColors.slate.withValues(alpha: 0.45),
                     ],
                   ),
                 ),
@@ -49,7 +51,7 @@ extension HomeView on _CloudBarberHomeState {
               child: Icon(
                 Icons.content_cut,
                 size: 125,
-                color: Colors.white.withValues(alpha: 0.10),
+                color: AppColors.lightGray.withValues(alpha: 0.10),
               ),
             ),
             Padding(
@@ -61,7 +63,7 @@ extension HomeView on _CloudBarberHomeState {
                     children: [
                       Icon(
                         Icons.auto_awesome,
-                        color: Color(0xFF93C5FD),
+                        color: AppColors.softBlue,
                         size: 18,
                       ),
                       SizedBox(width: 8),
@@ -69,7 +71,7 @@ extension HomeView on _CloudBarberHomeState {
                         child: Text(
                           'TU ESTILO, A TU TIEMPO',
                           style: TextStyle(
-                            color: Color(0xFFDBEAFE),
+                            color: AppColors.lightGray,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1,
@@ -85,12 +87,12 @@ extension HomeView on _CloudBarberHomeState {
                         TextSpan(text: 'Reserva tu próximo\ncorte. '),
                         TextSpan(
                           text: 'Rápido y sencillo.',
-                          style: TextStyle(color: Color(0xFF93C5FD)),
+                          style: TextStyle(color: AppColors.softBlue),
                         ),
                       ],
                     ),
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppColors.lightGray,
                       fontSize: 32,
                       height: 1.12,
                       fontWeight: FontWeight.w800,
@@ -104,8 +106,8 @@ extension HomeView on _CloudBarberHomeState {
                     child: FilledButton(
                       onPressed: () => reserve(),
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
-                        foregroundColor: Colors.white,
+                        backgroundColor: AppColors.softBlue,
+                        foregroundColor: AppColors.navy,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
@@ -139,7 +141,7 @@ extension HomeView on _CloudBarberHomeState {
           onPressed: () => reserve(),
           child: const Text(
             'Ver todos',
-            style: TextStyle(color: Color(0xFF93C5FD)),
+            style: TextStyle(color: AppColors.softBlue),
           ),
         ),
       ),
@@ -149,7 +151,7 @@ extension HomeView on _CloudBarberHomeState {
             (service) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Material(
-                color: const Color(0xFF142038),
+                color: AppColors.slate,
                 borderRadius: BorderRadius.circular(20),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -162,7 +164,7 @@ extension HomeView on _CloudBarberHomeState {
                           width: 46,
                           height: 46,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1E3A5F),
+                            color: AppColors.navy,
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: service.photo.isNotEmpty
@@ -179,7 +181,7 @@ extension HomeView on _CloudBarberHomeState {
                                 )
                               : Icon(
                                   service.icon,
-                                  color: const Color(0xFF93C5FD),
+                                  color: AppColors.softBlue,
                                 ),
                         ),
                         const SizedBox(width: 14),
@@ -192,7 +194,7 @@ extension HomeView on _CloudBarberHomeState {
                               Text(
                                 '${service.minutes} min · desde \$${service.price}',
                                 style: const TextStyle(
-                                  color: Color(0xFFB5C5DD),
+                                  color: AppColors.mutedText,
                                   fontSize: 12,
                                 ),
                               ),
@@ -201,7 +203,7 @@ extension HomeView on _CloudBarberHomeState {
                         ),
                         const Icon(
                           Icons.chevron_right,
-                          color: Color(0xFF93C5FD),
+                          color: AppColors.softBlue,
                         ),
                       ],
                     ),

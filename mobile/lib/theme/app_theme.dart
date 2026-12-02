@@ -5,6 +5,7 @@ class AppColors {
   static const Color navy = Color(0xFF161B2C);      // fondo y superficies principales
   static const Color slate = Color(0xFF272F4A);     // acentos, bordes, navegación
   static const Color mutedText = Color(0xB3D9D9D9); // gris claro con transparencia
+  static const Color softBlue = Color(0xFF93C5FD); // azul suave, como los íconos
 }
 
 final appTheme = ThemeData(
