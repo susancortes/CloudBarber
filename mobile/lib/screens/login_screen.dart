@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../navigation/app_shell.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -116,15 +117,15 @@ class _LoginScreenState extends State<LoginScreen> {
       InputDecoration(
         hintText: label,
         prefixText: prefix,
-        prefixIcon: Icon(icon, color: Colors.white70),
+        prefixIcon: Icon(icon, color: AppColors.lightGray),
         filled: true,
-        fillColor: const Color(0xff1c1c1c),
+        fillColor: AppColors.slate,
         contentPadding: const EdgeInsets.symmetric(
           vertical: 18,
           horizontal: 18,
         ),
         hintStyle: const TextStyle(
-          color: Color(0xffa5a5a5),
+          color: AppColors.mutedText,
           fontSize: 14,
         ),
         border: OutlineInputBorder(
@@ -132,14 +133,14 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(
-            color: Color(0xff353535),
+          borderSide: BorderSide(
+            color: AppColors.lightGray.withValues(alpha: .12),
           ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
           borderSide: const BorderSide(
-            color: Color(0xffb8a5f5),
+            color: AppColors.lightGray,
           ),
         ),
       );
@@ -147,17 +148,10 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _hero() => Container(
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
+      color: AppColors.slate,
       borderRadius: BorderRadius.circular(24),
       border: Border.all(
-        color: const Color(0xff303030),
-      ),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Color(0xff262626),
-          Color(0xff171717),
-        ],
+        color: AppColors.lightGray.withValues(alpha: .12),
       ),
     ),
     child: Stack(
@@ -168,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Icon(
             Icons.content_cut,
             size: 130,
-            color: Colors.white.withValues(alpha: .06),
+            color: AppColors.lightGray.withValues(alpha: .06),
           ),
         ),
         Padding(
@@ -181,7 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Icon(
                     Icons.auto_awesome,
                     size: 15,
-                    color: Color(0xffc3b7ee),
+                    color: AppColors.lightGray,
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -191,7 +185,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: const TextStyle(
                       fontSize: 11,
                       letterSpacing: 1.6,
-                      color: Colors.white70,
+                      color: AppColors.mutedText,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -212,6 +206,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         height: 1.08,
                         letterSpacing: -1.5,
                         fontWeight: FontWeight.w800,
+                        color: AppColors.lightGray,
                       ),
                     ),
                   ),
@@ -232,7 +227,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 style: const TextStyle(
                   fontSize: 16,
                   height: 1.35,
-                  color: Color(0xffb4b4b4),
+                  color: AppColors.mutedText,
                 ),
               ),
             ],
@@ -357,6 +352,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 _ocultarPassword
                     ? Icons.visibility_off
                     : Icons.visibility,
+                color: AppColors.lightGray,
               ),
             ),
           ),
@@ -371,8 +367,8 @@ class _LoginScreenState extends State<LoginScreen> {
         FilledButton(
           onPressed: _cargando ? null : _continue,
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xffeeeeee),
-            foregroundColor: Colors.black,
+            backgroundColor: AppColors.lightGray,
+            foregroundColor: AppColors.navy,
             minimumSize: const Size.fromHeight(54),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(19),
@@ -387,6 +383,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
+                    color: AppColors.navy,
                   ),
                 )
               else ...[
@@ -426,7 +423,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ? '¿Ya tienes cuenta? Inicia sesión'
                 : '¿No tienes cuenta? Regístrate',
             style: const TextStyle(
-              color: Color(0xffb8a5f5),
+              color: AppColors.lightGray,
             ),
           ),
         ),
@@ -452,10 +449,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     const CircleAvatar(
                       radius: 21,
-                      backgroundColor: Color(0xff252525),
+                      backgroundColor: AppColors.slate,
                       child: Icon(
                         Icons.content_cut,
-                        color: Colors.white,
+                        color: AppColors.lightGray,
                         size: 22,
                       ),
                     ),
@@ -468,6 +465,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.2,
                         fontSize: 15,
+                        color: AppColors.lightGray,
                       ),
                     ),
 
@@ -500,7 +498,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         Expanded(
                           child: Divider(
-                            color: Color(0xff424242),
+                            color: AppColors.slate,
                           ),
                         ),
                         Padding(
@@ -510,13 +508,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Text(
                             'o',
                             style: TextStyle(
-                              color: Colors.white54,
+                              color: AppColors.mutedText,
                             ),
                           ),
                         ),
                         Expanded(
                           child: Divider(
-                            color: Color(0xff424242),
+                            color: AppColors.slate,
                           ),
                         ),
                       ],
@@ -536,11 +534,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         'Continuar como invitado',
                       ),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppColors.lightGray,
                         minimumSize:
                             const Size.fromHeight(48),
                         side: const BorderSide(
-                          color: Color(0xff555555),
+                          color: AppColors.slate,
                         ),
                       ),
                     ),
@@ -551,7 +549,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       'Tu estilo, a tu tiempo.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Colors.white38,
+                        color: AppColors.mutedText,
                         fontSize: 12,
                       ),
                     ),
@@ -561,10 +559,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
               // Navegación inferior.
               Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
+                  color: AppColors.slate,
                   border: Border(
                     top: BorderSide(
-                      color: Color(0xff292929),
+                      color: AppColors.lightGray
+                          .withValues(alpha: .12),
                     ),
                   ),
                 ),
@@ -596,7 +596,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: tab.$1 == 0
-                                      ? const Color(0xff292929)
+                                      ? AppColors.navy
                                       : Colors.transparent,
                                   borderRadius:
                                       BorderRadius.circular(20),
@@ -604,8 +604,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 child: Icon(
                                   tab.$3,
                                   color: tab.$1 == 0
-                                      ? Colors.white
-                                      : Colors.grey,
+                                      ? AppColors.lightGray
+                                      : AppColors.mutedText,
                                 ),
                               ),
 
@@ -616,8 +616,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: tab.$1 == 0
-                                      ? Colors.white
-                                      : Colors.grey,
+                                      ? AppColors.lightGray
+                                      : AppColors.mutedText,
                                 ),
                               ),
                             ],
