@@ -12,7 +12,7 @@ extension BarbersGallery on _CloudBarberHomeState {
     Widget placeholder() => Container(
       width: width,
       height: height,
-      color: const Color(0xff292929),
+      color: AppColors.navy,
       child: const Center(
         child: Icon(Icons.person, size: 35),
       ),
@@ -48,7 +48,7 @@ extension BarbersGallery on _CloudBarberHomeState {
                 right: 0,
                 bottom: 0,
                 child: Container(
-                  color: Colors.black87,
+                  color: AppColors.navy.withValues(alpha: .85),
                   padding: const EdgeInsets.all(5),
                   child: Text(
                     label,
@@ -65,10 +65,10 @@ extension BarbersGallery on _CloudBarberHomeState {
   Widget _portfolio(Barber b) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: const Color(0xff181818),
+      color: AppColors.navy,
       borderRadius: BorderRadius.circular(15),
       border: Border.all(
-        color: const Color(0xff333333),
+        color: AppColors.lightGray.withValues(alpha: .12),
       ),
     ),
     child: Column(
@@ -112,15 +112,10 @@ extension BarbersGallery on _CloudBarberHomeState {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
+        color: AppColors.slate,
         borderRadius: BorderRadius.circular(21),
         border: Border.all(
-          color: const Color(0xff363636),
-        ),
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xff272727),
-            Color(0xff191919),
-          ],
+          color: AppColors.lightGray.withValues(alpha: .12),
         ),
       ),
       child: Column(
@@ -154,14 +149,14 @@ extension BarbersGallery on _CloudBarberHomeState {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xffa794e4),
+                          color: AppColors.navy,
                           borderRadius:
                               BorderRadius.circular(20),
                         ),
                         child: Text(
                           b.role,
                           style: const TextStyle(
-                            color: Colors.black,
+                            color: AppColors.lightGray,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                           ),
@@ -194,6 +189,13 @@ extension BarbersGallery on _CloudBarberHomeState {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.lightGray,
+                  side: BorderSide(
+                    color: AppColors.lightGray
+                        .withValues(alpha: .4),
+                  ),
+                ),
                 onPressed: () {
                   reserve();
                   update(() => barber = i);
@@ -236,6 +238,9 @@ extension BarbersGallery on _CloudBarberHomeState {
       ),
 
       TextButton.icon(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.lightGray,
+        ),
         onPressed: cargandoBarberos ? null : cargarBarberos,
         icon: const Icon(Icons.refresh),
         label: const Text('Actualizar barberos'),
