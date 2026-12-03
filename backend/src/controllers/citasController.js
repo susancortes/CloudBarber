@@ -227,10 +227,10 @@ const crearCita = async (req, res) => {
         }
 
         const [estados] = await conexion.query(
-            `SELECT id FROM estados_cita WHERE nombre_estado = 'Confirmada' ORDER BY id LIMIT 1`
+            `SELECT id FROM estados_cita WHERE nombre_estado = 'Pendiente' ORDER BY id LIMIT 1`
         );
         if (estados.length === 0) {
-            throw new Error('No existe el estado "Confirmada" en la base de datos');
+            throw new Error('No existe el estado "Pendiente" en la base de datos');
         }
 
         const id = crypto.randomBytes(5).toString('hex').toUpperCase();
@@ -273,7 +273,7 @@ const crearCita = async (req, res) => {
             barberoAsignado: barberos[0].nombre,
             fecha: `${dia}/${mes}/${anio}`,
             hora,
-            estado: 'Confirmada',
+            estado: 'Pendiente',
             precioTotal: catalogo.precio,
             pagado: Boolean(cita.metodoPago),
             metodoPago: cita.metodoPago || undefined,
@@ -470,6 +470,28 @@ const obtenerMisCitas = async (req, res) => {
         });
     }
 };
+
+const obtenerEstadoMiCita = async (req, res) => {
+    try {
+        const [rows] = await db.execute(
+            `SELECT c.id, e.nombre_estado AS estado
+             FROM citas c
+             LEFT JOIN estados_cita e ON e.id = c.estado_id
+             WHERE c.id = ? AND c.cliente_id = ?`,
+            [req.params.id, req.cliente.id]
+        );
+
+        if (rows.length === 0) {
+            return res.status(404).json({ error: 'No se encontró la cita' });
+        }
+
+        res.json(rows[0]);
+    } catch (error) {
+        console.error('Error al consultar el estado de la cita:', error.message);
+        res.status(500).json({ error: 'No se pudo consultar el estado de la cita' });
+    }
+};
+
 const cancelarMiCita = async (req, res) => {
     try {
         const { id } = req.params;
@@ -514,6 +536,7 @@ module.exports = {
     obtenerCitas,
     obtenerDisponibilidad,
     obtenerMisCitas,
+    obtenerEstadoMiCita,
     crearCita,
     reservarCita,
     actualizarCita,

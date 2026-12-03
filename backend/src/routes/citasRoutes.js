@@ -4,6 +4,7 @@ const {
     obtenerCitas,
     obtenerDisponibilidad,
     obtenerMisCitas,
+    obtenerEstadoMiCita,
     crearCita,
     reservarCita,
     actualizarCita,
@@ -24,6 +25,11 @@ router.get(
     '/mis-citas',
     verificarCliente,
     obtenerMisCitas
+);
+router.get(
+    '/mis-citas/:id/estado',
+    verificarCliente,
+    obtenerEstadoMiCita
 );
 router.patch(
     '/mis-citas/:id/cancelar',

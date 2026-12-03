@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloudbarber/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -56,6 +58,11 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
   final List<Appointment> appointments = [];
 
   Appointment? latest;
+  Timer? temporizadorEstadoCita;
+  DateTime? inicioEsperaConfirmacion;
+  bool esperaMaximaAlcanzada = false;
+  bool consultandoEstadoCita = false;
+  String? errorSeguimientoCita;
 
   final ApiService apiService = ApiService();
 
@@ -222,11 +229,13 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
           hora,
           cliente,
           respuesta['id'].toString(),
+          estado: respuesta['estado'] as String? ?? 'Pendiente',
         );
 
         appointments.add(latest!);
         confirmed = true;
       });
+      iniciarSeguimientoConfirmacion();
     } catch (error) {
       if (!mounted) return;
 
@@ -240,6 +249,89 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
           guardandoCita = false;
         });
       }
+    }
+  }
+
+  void iniciarSeguimientoConfirmacion() {
+    temporizadorEstadoCita?.cancel();
+    inicioEsperaConfirmacion = DateTime.now();
+    esperaMaximaAlcanzada = false;
+    temporizadorEstadoCita = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (latest == null ||
+          latest!.estado != 'Pendiente' ||
+          consultandoEstadoCita) {
+        return;
+      }
+
+      if (DateTime.now().difference(inicioEsperaConfirmacion!) >=
+          const Duration(minutes: 10)) {
+        temporizadorEstadoCita?.cancel();
+        if (mounted) {
+          setState(() {
+            esperaMaximaAlcanzada = true;
+          });
+        }
+        return;
+      }
+
+      unawaited(consultarEstadoCita());
+    });
+  }
+
+  Future<void> consultarEstadoCita() async {
+    final cita = latest;
+    final token = widget.token;
+    if (cita == null || token == null || consultandoEstadoCita) return;
+
+    consultandoEstadoCita = true;
+    try {
+      final estado = await apiService.obtenerEstadoCita(token, cita.code);
+      if (!mounted) return;
+      if (estado == cita.estado) {
+        if (errorSeguimientoCita != null) {
+          setState(() {
+            errorSeguimientoCita = null;
+          });
+        }
+        return;
+      }
+
+      final actualizada = Appointment(
+        cita.service,
+        cita.barber,
+        cita.date,
+        cita.time,
+        cita.name,
+        cita.code,
+        estado: estado,
+      );
+      setState(() {
+        latest = actualizada;
+        final indice = appointments.indexWhere((a) => a.code == cita.code);
+        if (indice >= 0) appointments[indice] = actualizada;
+        errorSeguimientoCita = null;
+      });
+
+      if (estado != 'Pendiente') {
+        temporizadorEstadoCita?.cancel();
+      }
+      if (estado == 'Confirmada') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('¡El administrador confirmó tu cita!')),
+        );
+      } else if (estado == 'Cancelada') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('El administrador canceló tu cita.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          errorSeguimientoCita = error.toString();
+        });
+      }
+    } finally {
+      consultandoEstadoCita = false;
     }
   }
 
@@ -339,6 +431,7 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
 
   @override
   void dispose() {
+    temporizadorEstadoCita?.cancel();
     name.dispose();
     super.dispose();
   }

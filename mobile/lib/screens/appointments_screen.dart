@@ -5,9 +5,7 @@ extension AppointmentsView on _CloudBarberHomeState {
     padding: const EdgeInsets.all(24),
     children: [
       if (widget.token == null)
-        const Center(
-          child: Text('Inicia sesión para consultar tus citas'),
-        )
+        const Center(child: Text('Inicia sesión para consultar tus citas'))
       else ...[
         SegmentedButton<bool>(
           segments: [
@@ -33,11 +31,9 @@ extension AppointmentsView on _CloudBarberHomeState {
           label: const Text('Actualizar citas'),
         ),
 
-        if (cargandoCitas)
-          const Center(child: CircularProgressIndicator()),
+        if (cargandoCitas) const Center(child: CircularProgressIndicator()),
 
-        if (errorCitas != null)
-          muted(errorCitas!),
+        if (errorCitas != null) muted(errorCitas!),
 
         section(history ? 'Citas anteriores' : 'Próximas citas'),
 
@@ -84,6 +80,8 @@ extension AppointmentsView on _CloudBarberHomeState {
                               10,
                               a.estado == 'Cancelada'
                                   ? Colors.redAccent
+                                  : a.estado == 'Pendiente'
+                                  ? Colors.orangeAccent
                                   : Colors.greenAccent,
                             ),
                             const SizedBox(height: 8),
@@ -91,9 +89,7 @@ extension AppointmentsView on _CloudBarberHomeState {
                             const SizedBox(height: 7),
                             muted('con ${a.barber}'),
                             const SizedBox(height: 8),
-                            muted(
-                              '${a.time} · ${a.service.minutes} min',
-                            ),
+                            muted('${a.time} · ${a.service.minutes} min'),
                           ],
                         ),
                       ),
@@ -132,20 +128,18 @@ extension AppointmentsView on _CloudBarberHomeState {
                   ),
                 ),
                 if (!history)
-  SizedBox(
-    width: double.infinity,
-    child: OutlinedButton.icon(
-      onPressed: () => cancelarReserva(a),
-      icon: const Icon(Icons.cancel_outlined),
-      label: const Text('Cancelar cita'),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: Colors.redAccent,
-        side: const BorderSide(
-          color: Colors.redAccent,
-        ),
-      ),
-    ),
-  ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => cancelarReserva(a),
+                      icon: const Icon(Icons.cancel_outlined),
+                      label: const Text('Cancelar cita'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.redAccent,
+                        side: const BorderSide(color: Colors.redAccent),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -153,53 +147,45 @@ extension AppointmentsView on _CloudBarberHomeState {
     ],
   );
   Future<void> cancelarReserva(Appointment a) async {
-  if (widget.token == null) return;
+    if (widget.token == null) return;
 
-  final aceptar = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('¿Cancelar cita?'),
-      content: const Text(
-        'Se liberará tu horario reservado.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Conservar cita'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Cancelar cita'),
-        ),
-      ],
-    ),
-  );
-
-  if (aceptar != true || !mounted) return;
-
-  try {
-    await apiService.cancelarCita(
-      widget.token!,
-      a.code,
-    );
-
-    if (!mounted) return;
-
-    await cargarMisCitas();
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Cita cancelada correctamente'),
+    final aceptar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Cancelar cita?'),
+        content: const Text('Se liberará tu horario reservado.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Conservar cita'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Cancelar cita'),
+          ),
+        ],
       ),
     );
-  } catch (error) {
-    if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error.toString())),
-    );
+    if (aceptar != true || !mounted) return;
+
+    try {
+      await apiService.cancelarCita(widget.token!, a.code);
+
+      if (!mounted) return;
+
+      await cargarMisCitas();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cita cancelada correctamente')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
+    }
   }
-}
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'service.dart';
 
 class Appointment {
@@ -14,7 +15,7 @@ class Appointment {
     this.time,
     this.name,
     this.code, {
-    this.estado = 'Confirmada',
+    this.estado = 'Pendiente',
   });
 
   factory Appointment.fromJson(Map<String, dynamic> json) {

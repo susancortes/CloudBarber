@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 
 import '../models/appointment.dart';
 
@@ -19,22 +20,19 @@ class ApiService {
 
     throw Exception('Error al conectar con el servidor');
   }
+
   Future<void> cancelarCita(String token, String id) async {
-  final response = await http.patch(
-    Uri.parse('$baseUrl/api/citas/mis-citas/$id/cancelar'),
-    headers: {
-      'Authorization': 'Bearer $token',
-    },
-  );
-
-  if (response.statusCode != 200) {
-    final datos = jsonDecode(response.body);
-
-    throw Exception(
-      datos['error'] ?? 'No se pudo cancelar la cita',
+    final response = await http.patch(
+      Uri.parse('$baseUrl/api/citas/mis-citas/$id/cancelar'),
+      headers: {'Authorization': 'Bearer $token'},
     );
+
+    if (response.statusCode != 200) {
+      final datos = jsonDecode(response.body);
+
+      throw Exception(datos['error'] ?? 'No se pudo cancelar la cita');
+    }
   }
-}
 
   Future<List<Appointment>> obtenerMisCitas(String token) async {
     final response = await http.get(
@@ -51,6 +49,33 @@ class ApiService {
     }
 
     throw Exception('No se pudieron consultar las citas');
+  }
+
+  Future<String> obtenerEstadoCita(String token, String id) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/citas/mis-citas/$id/estado'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    final datos = jsonDecode(response.body);
+
+    if (response.statusCode == 200 && datos is Map<String, dynamic>) {
+      final estado = datos['estado'];
+      if (estado is String &&
+          [
+            'Pendiente',
+            'Confirmada',
+            'Realizada',
+            'Cancelada',
+          ].contains(estado)) {
+        return estado;
+      }
+    }
+
+    if (datos is Map<String, dynamic> && datos['error'] is String) {
+      throw Exception(datos['error']);
+    }
+
+    throw Exception('No se pudo consultar el estado de la cita');
   }
 
   Future<Map<String, dynamic>> reservarCita({
