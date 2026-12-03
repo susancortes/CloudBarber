@@ -49,6 +49,7 @@ class _CloudBarberHomeState extends State<CloudBarberHome> {
     0,
     Icons.content_cut,
   );
+  Service? servicioExpandido;
 
   DateTime? date;
   String? time;

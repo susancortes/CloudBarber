@@ -9,9 +9,7 @@ extension HomeView on _CloudBarberHomeState {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: AppColors.softBlue.withValues(alpha: 0.35),
-          ),
+          border: Border.all(color: AppColors.softBlue.withValues(alpha: 0.35)),
           boxShadow: [
             BoxShadow(
               color: AppColors.softBlue.withValues(alpha: 0.10),
@@ -136,82 +134,166 @@ extension HomeView on _CloudBarberHomeState {
       ),
       const SizedBox(height: 24),
       section(
-        'Servicios',
-        TextButton(
-          onPressed: () => reserve(),
-          child: const Text(
-            'Ver todos',
-            style: TextStyle(color: AppColors.softBlue),
-          ),
+        'Catálogo',
+        TextButton.icon(
+          onPressed: cargandoCatalogo ? null : cargarCatalogo,
+          icon: const Icon(Icons.refresh, size: 18),
+          label: const Text('Actualizar'),
+          style: TextButton.styleFrom(foregroundColor: AppColors.softBlue),
         ),
       ),
-      ...serviciosApi
-          .take(3)
-          .map(
-            (service) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Material(
-                color: AppColors.slate,
-                borderRadius: BorderRadius.circular(20),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => reserve(service),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: AppColors.navy,
-                            borderRadius: BorderRadius.circular(14),
+      estadoCatalogo(),
+      if (paquetesApi.isNotEmpty) ...[
+        section('Paquetes'),
+        ...paquetesApi.map(cartaCatalogoInicio),
+      ],
+      if (serviciosApi.isNotEmpty) ...[
+        section('Servicios'),
+        ...serviciosApi.map(cartaCatalogoInicio),
+      ],
+    ],
+  );
+
+  Widget cartaCatalogoInicio(Service service) {
+    final expandido = identical(servicioExpandido, service);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: AppColors.slate,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () =>
+              update(() => servicioExpandido = expandido ? null : service),
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeInOut,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        width: expandido ? 76 : 48,
+                        height: expandido ? 76 : 48,
+                        decoration: BoxDecoration(
+                          color: AppColors.navy,
+                          borderRadius: BorderRadius.circular(
+                            expandido ? 18 : 14,
                           ),
-                          child: service.photo.isNotEmpty
-                              ? ClipRRect(
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: Image.network(
-                                    ApiService.imagenUrl(service.photo),
-                                    width: 46,
-                                    height: 46,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, error, stackTrace) =>
-                                        Icon(service.icon),
-                                  ),
-                                )
-                              : Icon(
-                                  service.icon,
-                                  color: AppColors.softBlue,
-                                ),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              text(service.name, 15),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${service.minutes} min · desde \$${service.price}',
-                                style: const TextStyle(
-                                  color: AppColors.mutedText,
-                                  fontSize: 12,
+                        child: service.photo.isNotEmpty
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  expandido ? 18 : 14,
                                 ),
+                                child: Image.network(
+                                  ApiService.imagenUrl(service.photo),
+                                  width: expandido ? 76 : 48,
+                                  height: expandido ? 76 : 48,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, error, stackTrace) =>
+                                      Icon(service.icon),
+                                ),
+                              )
+                            : Icon(service.icon, color: AppColors.softBlue),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            text(service.name, 15),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${service.minutes} min · \$${service.price}',
+                              style: const TextStyle(
+                                color: AppColors.mutedText,
+                                fontSize: 12,
                               ),
-                            ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        expandido ? Icons.expand_less : Icons.expand_more,
+                        color: AppColors.softBlue,
+                      ),
+                    ],
+                  ),
+                  if (expandido) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      service.detail.trim().isEmpty
+                          ? 'No hay una descripción disponible para este elemento.'
+                          : service.detail,
+                      style: const TextStyle(
+                        color: AppColors.mutedText,
+                        fontSize: 13,
+                        height: 1.5,
+                      ),
+                    ),
+                    if (service.isPackage) ...[
+                      const SizedBox(height: 14),
+                      text('Servicios incluidos', 13),
+                      const SizedBox(height: 8),
+                      if (service.servicesIncluded.isEmpty)
+                        Text(
+                          'No hay servicios asociados a este paquete.',
+                          style: const TextStyle(
+                            color: AppColors.mutedText,
+                            fontSize: 12,
+                          ),
+                        )
+                      else
+                        ...service.servicesIncluded.map(
+                          (nombreServicio) => Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.check_circle_outline,
+                                  color: AppColors.softBlue,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    nombreServicio,
+                                    style: const TextStyle(
+                                      color: AppColors.mutedText,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        const Icon(
-                          Icons.chevron_right,
-                          color: AppColors.softBlue,
+                    ],
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () => reserve(service),
+                        icon: const Icon(Icons.calendar_today, size: 16),
+                        label: const Text('Reservar'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.softBlue,
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                  ],
+                ],
               ),
             ),
           ),
-    ],
-  );
+        ),
+      ),
+    );
+  }
 }
